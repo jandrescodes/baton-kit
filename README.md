@@ -4,17 +4,18 @@
 
 # baton-kit
 
-**A model-routed working method for [Claude Code](https://claude.com/claude-code):
-plan with a strong model, implement with a balanced one, read with a fast one,
-and keep every change verified and scoped.**
+**A model-routed working method for [Claude Code](https://claude.com/claude-code)
+(and, experimentally, [opencode](https://opencode.ai)): plan with a strong
+model, implement with a balanced one, read with a fast one, and keep every
+change verified and scoped.**
 
 [![validate](https://github.com/jandrescodes/baton-kit/actions/workflows/validate.yml/badge.svg)](https://github.com/jandrescodes/baton-kit/actions/workflows/validate.yml)
-&nbsp;[![plugin](https://img.shields.io/badge/plugin-0.2.0-2f81f7)](./CHANGELOG.md)
+&nbsp;[![plugin](https://img.shields.io/badge/plugin-0.3.0-2f81f7)](./CHANGELOG.md)
 &nbsp;![license](https://img.shields.io/badge/license-MIT-blue)
 
-<em>Stack-agnostic. Three subagents, three skills, one command, three hooks. No dependencies beyond bash.</em>
+<em>Stack-agnostic. Three subagents, three skills, one command, three hooks. No dependencies beyond bash. Installs into opencode too.</em>
 
-[Install](#install) · [What you get](#what-you-get) · [Configure](#configure-per-project) · [Limits](#limits) · [Works with other skills](#works-with-other-skills)
+[Install](#install) · [opencode](#opencode) · [What you get](#what-you-get) · [Configure](#configure-per-project) · [Limits](#limits) · [Works with other skills](#works-with-other-skills)
 
 </div>
 
@@ -49,6 +50,24 @@ rules that must always hold out of prose and into hooks.
 Update with `/plugin update baton`. To try it from a local clone, use
 `/plugin marketplace add /path/to/baton-kit`, or load it for one session
 with `claude --plugin-dir ./plugins/baton`.
+
+### opencode
+
+Experimental; tested with opencode 2.4.x (the V2 agent and permission format).
+
+```bash
+git clone https://github.com/jandrescodes/baton-kit && cd baton-kit
+bash install.sh --dry-run          # see what would be installed
+bash install.sh                    # global: ~/.config/opencode
+bash install.sh --scope project    # or into ./.opencode
+```
+
+It installs the three agents, the three skills (as `baton-workflow`, …), the
+`/baton/init` command and the team template, and prints a `permissions` snippet
+to merge into `opencode.json` so the main session asks before commits too. It
+never edits your config and never overwrites a file it did not install (unless
+`--force`). Re-run it to update; `--prune` removes files a newer version no
+longer ships. See [what differs](#opencode-differences).
 
 ## How a session looks
 
@@ -177,6 +196,19 @@ model. To run the _main_ session on a strong model only while planning, use
 - **Other hooks.** Hooks from several plugins run together; when their decisions
   differ, the strictest wins (`deny` > `defer` > `ask` > `allow`).
 
+## opencode differences
+
+| Claude Code                              | opencode                                                                                                                                                                                               |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Agents pinned to `opus`/`sonnet`/`haiku` | No model aliases: agents inherit the session model. Pin one with `model: provider/model` in the installed agent file.                                                                                  |
+| `Stop` hook blocks "done" until verified | No stop hook. Verification is advisory: the `implementer` prompt and the `workflow` skill ask for it, nothing enforces it.                                                                             |
+| Commit guard hook                        | `ask` rules for `git commit`/`git push` (patterns in `plugins/baton/opencode/guarded-commands`). Covers `git -C` and chained commands; `bash -c '…'` only by best-effort patterns, aliases not at all. |
+| `commit_guard=off` in `.baton.conf`      | No effect; remove the rules instead.                                                                                                                                                                   |
+| `SessionStart` reminder                  | None. Skills are advertised by their descriptions.                                                                                                                                                     |
+
+Not verified yet: whether the approval prompt reaches you when the command runs
+inside a background subagent.
+
 ## Contributing
 
 Principles and conventions are in [`AGENTS.md`](AGENTS.md). Before sending a
@@ -186,6 +218,7 @@ change run:
 claude plugin validate ./plugins/baton --strict
 bash tests/validate.sh
 bash tests/hooks.sh
+bash tests/opencode.sh
 ```
 
 Release notes live in [`CHANGELOG.md`](CHANGELOG.md).

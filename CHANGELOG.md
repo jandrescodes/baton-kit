@@ -7,6 +7,26 @@ Semantic versioning. The canonical version lives in
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-28
+
+### Added
+
+- opencode support: `install.sh` generates the agents (permission rules instead
+  of a tool list, inheriting the session model), the `baton-` prefixed skills,
+  the `/baton/init` command and the team template, and copies them with a
+  manifest (`--scope`, `--dest`, `--dry-run`, `--force`, `--prune`). It prints a
+  `permissions` snippet to merge into `opencode.json` and never edits it.
+- `plugins/baton/opencode/guarded-commands`: the commit and push patterns that
+  opencode asks about. Best effort against `bash -c`; aliases are not covered.
+- `tests/opencode.sh`, run in CI, with mutation checks for the installer.
+- Agents with a tool list start from a deny-all rule, so `reader` and `planner`
+  cannot reach MCP tools or code execution either.
+
+### Changed
+
+- `workflow` skill and team template: commit proposals are grouped by area
+  (tests with their change, version/docs last) instead of one per fix.
+
 ## [0.2.0] - 2026-11-18
 
 ### Fixed
@@ -78,6 +98,7 @@ plugin (`baton`) in its own marketplace (`baton-kit`).
 - The `workflow` skill is not guaranteed to activate on its own for small tasks;
   name the agents or invoke the skill to force the method.
 
-[Unreleased]: https://github.com/jandrescodes/baton-kit/compare/0.2.0...HEAD
+[Unreleased]: https://github.com/jandrescodes/baton-kit/compare/0.3.0...HEAD
+[0.3.0]: https://github.com/jandrescodes/baton-kit/compare/0.2.0...0.3.0
 [0.2.0]: https://github.com/jandrescodes/baton-kit/compare/0.1.0...0.2.0
 [0.1.0]: https://github.com/jandrescodes/baton-kit/releases/tag/0.1.0
