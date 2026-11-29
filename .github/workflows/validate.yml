@@ -20,3 +20,5 @@ jobs:
         run: bash tests/validate.sh
       - name: tests/hooks.sh
         run: bash tests/hooks.sh
+      - name: tests/opencode.sh
+        run: bash tests/opencode.sh
