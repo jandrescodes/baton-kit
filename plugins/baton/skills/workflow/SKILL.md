@@ -48,6 +48,9 @@ the verify command so the `Stop` hook can enforce step 4.
   and say so; do not stall.
 - Commits, pushes, deletions, and deploys always need explicit user approval,
   whoever asks for them.
+- When proposing commits, group them by area or module (a handful per round),
+  with each change's tests in the same commit and version/docs last. Never one
+  commit per fix; if a file mixes two fixes, put them in one area commit.
 - To run the _main_ session on a strong model while planning, the user can set
   `/model opusplan` (strong model in plan mode, balanced one when executing).
   This skill does not change the session model.

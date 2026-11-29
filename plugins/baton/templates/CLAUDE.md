@@ -23,7 +23,8 @@
 ### Git and releases
 
 - Never commit, push, delete data, or deploy without explicit approval.
-- Group commits by area, with the tests that belong to each change.
+- Group commits by area or module (a handful per round), with the tests that
+  belong to each change and version/docs last. Never one commit per fix.
 - Before pinning a dependency, action, or runtime version, check the latest
   stable on the official source; never rely on memory.
 
