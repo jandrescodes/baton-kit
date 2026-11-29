@@ -1,0 +1,16 @@
+# Shell patterns that opencode must ask about before running.
+# One per line; blank lines and lines starting with # are ignored.
+# Mirrors the Claude commit guard, which opencode cannot run as a hook.
+#
+# Wildcards match the whole command and a trailing " *" also matches the bare
+# command. The shell scanner splits "a && b", so chained commands are covered.
+git commit *
+git * commit *
+git push *
+git * push *
+# Best effort: a command wrapped in "bash -c" is not split by the scanner, so
+# it needs its own patterns. Aliases are not covered at all.
+bash -c *git*commit*
+bash -c *git*push*
+sh -c *git*commit*
+sh -c *git*push*

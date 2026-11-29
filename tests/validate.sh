@@ -10,6 +10,8 @@ for j in "$R/.claude-plugin/marketplace.json" "$P/.claude-plugin/plugin.json" "$
   python3 -m json.tool "$j" >/dev/null 2>&1 || bad "invalid JSON: ${j#$R/}"
 done
 
+bash "$R/install.sh" --print-snippet | python3 -m json.tool >/dev/null 2>&1 || bad "install.sh --print-snippet: invalid JSON"
+
 for a in "$P"/agents/*.md; do
   n="$(basename "$a" .md)"
   [ "$(fm "$a" name)" = "$n" ] || bad "agent $n: frontmatter name must equal file name"
@@ -29,6 +31,19 @@ for c in "$P"/commands/*.md; do
 done
 [ -f "$P/templates/CLAUDE.md" ] || bad "missing templates/CLAUDE.md"
 grep -q 'templates/CLAUDE.md' "$P"/commands/init.md || bad "init command no longer references the template"
+
+G="$P/opencode/guarded-commands"
+if [ -s "$G" ]; then
+  rules="$(grep -vE '^[[:space:]]*(#|$)' "$G")"
+  [ -n "$rules" ] || bad "opencode/guarded-commands has no patterns"
+  while IFS= read -r l; do
+    case "$l" in "git "*|"bash -c "*|"sh -c "*) ;; *) bad "opencode/guarded-commands: pattern must start with 'git ', 'bash -c ' or 'sh -c ': $l";; esac
+  done <<< "$rules"
+  grep -qxF 'git commit *' <<< "$rules" || bad "opencode/guarded-commands: missing 'git commit *'"
+  grep -qxF 'git push *' <<< "$rules" || bad "opencode/guarded-commands: missing 'git push *'"
+else
+  bad "missing or empty opencode/guarded-commands"
+fi
 
 for cmd in $(grep -o 'hooks/[A-Za-z0-9._-]*\.sh' "$P/hooks/hooks.json" | sort -u); do
   [ -x "$P/$cmd" ] || bad "hook script missing or not executable: $cmd"
