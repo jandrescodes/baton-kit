@@ -18,30 +18,55 @@ model (`planner` → opus, `implementer` → sonnet, `reader` → haiku), three 
    personal conventions. Personal rules live in each user's own `CLAUDE.md`.
 3. **English toolkit.** Prompts, docs, and identifiers are in English; the
    agents must work in whatever language the user writes in.
-4. **Model aliases, never IDs.** Use `opus`/`sonnet`/`haiku`/`inherit` so
-   nothing ages and each team can swap them (not everyone has Opus).
+4. **Model aliases, never IDs.** In Claude Code use `opus`/`sonnet`/`haiku`/
+   `inherit` so nothing ages and each team can swap them (not everyone has
+   Opus). In opencode there are no aliases: the generated agents carry no
+   `model` and inherit the session's. Never ship a hardcoded model ID.
 5. **Enforce, don't just ask.** Rules that must always hold go in hooks;
    prose is for judgment calls. Hooks read the project's commands from
    `.baton.conf` (written by `/baton:init`), never hardcode a stack.
 6. **Plugin limits.** Plugin agents ignore `hooks`, `mcpServers`, and
    `permissionMode`; hooks ship at plugin level (`hooks/hooks.json`).
-7. **No runtime dependencies.** Hooks are pure bash plus coreutils (no `jq`,
-   no `python`); the project config `.baton.conf` is parsed, never sourced.
-   Only `tests/validate.sh` may use `python3` (JSON validity check).
-8. **Single source.** All editable content lives in `plugins/baton/`.
+7. **No runtime dependencies.** Hooks and `install.sh` are pure bash plus
+   coreutils (no `jq`, no `python`); the project config `.baton.conf` is
+   parsed, never sourced. Only `tests/validate.sh` may use `python3` (JSON
+   validity check).
+8. **Single source.** All editable content lives in `plugins/baton/`. The
+   opencode files are generated from it by `install.sh` and never committed.
+
+## opencode support
+
+`install.sh` builds the opencode agents, skills (prefixed `baton-`), command
+and template from `plugins/baton/` and copies them with a manifest; it never
+edits the user's `opencode.json`. Claude Code behavior is unchanged. What ports,
+what does not, and the open questions: [`docs/opencode-support.md`](./docs/opencode-support.md).
+
+- The commit guard is `plugins/baton/opencode/guarded-commands` (one shell
+  pattern per line), turned into `ask` rules. There is no stop hook in opencode,
+  so verification there is advisory.
+- Generated agent YAML quotes every scalar (`action: "*"`): an unquoted `*` is
+  an alias and opencode drops the agent silently. Run `opencode debug agents`
+  on the installed files after changing the generator; the tests alone cannot
+  tell that an agent failed to load.
+- Rewrites of Claude-only wording are anchored: each must match exactly once or
+  the install fails. If you edit the source text of `commands/init.md` or the
+  `workflow` skill, update the table in `install.sh`.
 
 ## Verification
 
-All three must pass before any change is considered done:
+All four must pass before any change is considered done:
 
 ```
 claude plugin validate ./plugins/baton --strict
 bash tests/validate.sh   # structure: JSON, agent/skill frontmatter, hook scripts
 bash tests/hooks.sh      # hook behavior against transcript fixtures
+bash tests/opencode.sh   # install.sh output: agents, skills, command, manifest
 ```
 
-CI runs the two scripts (the Claude CLI is not available there). A hook test
-must be mutation-checked: break the rule on purpose and confirm it fails.
+CI runs the three scripts (the Claude CLI is not available there). A hook or
+installer test must be mutation-checked: break the rule on purpose and confirm
+it fails. `tests/opencode.sh` reads `BATON_TEST_SRC` to run against a mutated
+copy of `plugins/baton/`.
 
 ## Releases
 
@@ -54,7 +79,9 @@ the README badge and the top `CHANGELOG.md` entry. Tags have no `v` prefix
 ```
 assets/icon.png
 .claude-plugin/marketplace.json
-plugins/baton/{.claude-plugin,agents,skills,commands,hooks,templates}
-tests/{validate,hooks}.sh
+plugins/baton/{.claude-plugin,agents,skills,commands,hooks,templates,opencode}
+install.sh
+docs/opencode-support.md
+tests/{validate,hooks,opencode}.sh
 .github/{workflows/validate.yml,dependabot.yml}
 ```
