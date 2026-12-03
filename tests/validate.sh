@@ -37,7 +37,7 @@ if [ -s "$G" ]; then
   rules="$(grep -vE '^[[:space:]]*(#|$)' "$G")"
   [ -n "$rules" ] || bad "opencode/guarded-commands has no patterns"
   while IFS= read -r l; do
-    case "$l" in "git "*|"bash -c "*|"sh -c "*) ;; *) bad "opencode/guarded-commands: pattern must start with 'git ', 'bash -c ' or 'sh -c ': $l";; esac
+    case "$l" in "git "*|"* git "*|"*/git "*|"bash -c "*|"sh -c "*) ;; *) bad "opencode/guarded-commands: pattern must start with 'git ', '* git ', '*/git ', 'bash -c ' or 'sh -c ': $l";; esac
   done <<< "$rules"
   grep -qxF 'git commit *' <<< "$rules" || bad "opencode/guarded-commands: missing 'git commit *'"
   grep -qxF 'git push *' <<< "$rules" || bad "opencode/guarded-commands: missing 'git push *'"

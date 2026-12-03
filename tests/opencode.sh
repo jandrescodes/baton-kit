@@ -110,3 +110,16 @@ bash "$R/install.sh" --bogus >/dev/null 2>&1 && bad "unknown option must fail"
 
 [ "$fail" -eq 0 ] && echo "opencode: ok"
 exit "$fail"
+# A tampered manifest must not let --prune delete files outside baton's folders.
+for evil in opencode.json skills/own.md agents.md commands/mine.md '/etc/hosts' 'agents/../opencode.json'; do
+  X="$T/x"; rm -rf "$X"
+  inst --dest "$X" >/dev/null || bad "tampered manifest: first install failed"
+  echo keep > "$X/opencode.json"; mkdir -p "$X/skills" "$X/commands"
+  echo keep > "$X/skills/own.md"; echo keep > "$X/agents.md"; echo keep > "$X/commands/mine.md"
+  echo "$evil" >> "$X/baton/manifest"
+  inst --dest "$X" --prune >/dev/null 2>&1 && bad "tampered manifest ($evil): install must be refused"
+  for k in opencode.json skills/own.md agents.md commands/mine.md; do
+    [ -f "$X/$k" ] || bad "tampered manifest ($evil): $k was deleted"
+  done
+done
+

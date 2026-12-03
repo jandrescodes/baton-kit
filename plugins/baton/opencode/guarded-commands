@@ -8,6 +8,17 @@ git commit *
 git * commit *
 git push *
 git * push *
+# Unanchored forms: a wrapper or a path before git ("env git commit",
+# "sudo git push", "/usr/bin/git commit"). They also match harmless text such as
+# "echo git commit x", which only costs an approval prompt.
+* git commit *
+* git * commit *
+* git push *
+* git * push *
+*/git commit *
+*/git * commit *
+*/git push *
+*/git * push *
 # Best effort: a command wrapped in "bash -c" is not split by the scanner, so
 # it needs its own patterns. Aliases are not covered at all.
 bash -c *git*commit*

@@ -211,7 +211,13 @@ GEN="$LISTS/generated"; OLD="$LISTS/old"; KEEP="$LISTS/keep"
 if [ -f "$MAN" ]; then
   while IFS= read -r f; do
     [ -n "$f" ] || continue
-    case "$f" in /*|*..*) die "manifest lists an unsafe path: $f" ;; esac
+    # --prune deletes what the manifest lists, so a tampered manifest must not
+    # be able to point outside the folders baton generates.
+    case "$f" in
+      /*|*..*) die "manifest lists an unsafe path: $f" ;;
+      agents/*|skills/baton-*|commands/baton/*|baton/*) ;;
+      *) die "manifest lists a path baton does not own: $f" ;;
+    esac
     printf '%s\n' "$f" >> "$OLD"
   done < "$MAN"
 fi
