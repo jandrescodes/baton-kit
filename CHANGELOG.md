@@ -7,6 +7,54 @@ Semantic versioning. The canonical version lives in
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-03
+
+### Added
+
+- `engineering-practices` skill: an index plus `testing.md`, `debugging.md`,
+  `version-control.md`, `delivery.md` and `performance.md`. Each lists
+  situations, the practice that fits and when not to apply it, plus principles:
+  test strategy and mutation checks, a debugging method and a symptom table,
+  commits, review and releases, pipelines, rollbacks and docs, and performance
+  with concurrency.
+- `design-guide` skill, an index plus `code.md`, `architecture.md`, `backend.md`,
+  `database.md` and `frontend.md`, read only for the area touched. It maps a
+  smell to the smallest fitting pattern, strategy or principle and says when not
+  to apply it: modules and layers, rules and authorization, API design, security
+  and operations, normalization, constraints and migrations, components and
+  state, accessibility, monolith or services, messaging, ADRs. KISS, YAGNI and
+  the rule of three are brakes applied first. The opencode installer copies the
+  area files too.
+- `workflow` skill and team template: a documentation step before the report.
+  Docs that describe the change are updated, and a version or tag is updated
+  everywhere it appears. The tag itself is never created without approval.
+- `tests/validate.sh` fails when the `plugin.json` version, the README badge,
+  the top changelog release or its link references disagree, or when a skill
+  points to a missing area file.
+- `tests/validate.sh` also fails on a reference between skill files to a file
+  that does not exist (`file.md` in the same skill, or `skill`'s `file.md`).
+- `tests/opencode.sh` covers a tampered manifest and checks that each installed
+  area file equals its source apart from the `baton-` prefix.
+
+### Changed
+
+- The skill `design-patterns` is now `design-guide` (it covers more than
+  patterns). Anything that invoked it by the old name must use the new one; the
+  `planner` agent preloads the new index.
+- opencode guard: unanchored patterns (`* git commit *`, `*/git commit *` and
+  the `push` equivalents) also ask for `env git commit`, `sudo git push` or a
+  path to git. They can also ask for harmless text that contains the command.
+- `workflow` and `refactor-audit` point to `design-guide` and
+  `engineering-practices` where they apply.
+- Plugin descriptions say four skills; keywords add `design-guide`, `testing`
+  and `debugging`.
+
+### Security
+
+- `install.sh` only accepts manifest entries under `agents/`, `skills/baton-`,
+  `commands/baton/` and `baton/`, so a tampered manifest cannot make `--prune`
+  delete other files.
+
 ## [0.3.0] - 2026-11-28
 
 ### Added
@@ -98,7 +146,8 @@ plugin (`baton`) in its own marketplace (`baton-kit`).
 - The `workflow` skill is not guaranteed to activate on its own for small tasks;
   name the agents or invoke the skill to force the method.
 
-[Unreleased]: https://github.com/jandrescodes/baton-kit/compare/0.3.0...HEAD
+[Unreleased]: https://github.com/jandrescodes/baton-kit/compare/0.4.0...HEAD
+[0.4.0]: https://github.com/jandrescodes/baton-kit/compare/0.3.0...0.4.0
 [0.3.0]: https://github.com/jandrescodes/baton-kit/compare/0.2.0...0.3.0
 [0.2.0]: https://github.com/jandrescodes/baton-kit/compare/0.1.0...0.2.0
 [0.1.0]: https://github.com/jandrescodes/baton-kit/releases/tag/0.1.0

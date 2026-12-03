@@ -10,10 +10,10 @@ model, implement with a balanced one, read with a fast one, and keep every
 change verified and scoped.**
 
 [![validate](https://github.com/jandrescodes/baton-kit/actions/workflows/validate.yml/badge.svg)](https://github.com/jandrescodes/baton-kit/actions/workflows/validate.yml)
-&nbsp;[![plugin](https://img.shields.io/badge/plugin-0.3.0-2f81f7)](./CHANGELOG.md)
+&nbsp;[![plugin](https://img.shields.io/badge/plugin-0.4.0-2f81f7)](./CHANGELOG.md)
 &nbsp;![license](https://img.shields.io/badge/license-MIT-blue)
 
-<em>Stack-agnostic. Three subagents, three skills, one command, three hooks. No dependencies beyond bash. Installs into opencode too.</em>
+<em>Stack-agnostic. Three subagents, four skills, one command, three hooks. No dependencies beyond bash. Installs into opencode too.</em>
 
 [Install](#install) · [opencode](#opencode) · [What you get](#what-you-get) · [Configure](#configure-per-project) · [Limits](#limits) · [Works with other skills](#works-with-other-skills)
 
@@ -31,14 +31,15 @@ suggestions the agent may skip under pressure.
 `baton-kit` splits the work by what each model is good at, and moves the
 rules that must always hold out of prose and into hooks.
 
-| Problem                                                 | What the plugin does                                                                                                |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| A strong model spends tokens on `grep` and file reading | `reader` runs on a fast model and returns `path:line` evidence only                                                 |
-| Implementation starts before anyone agreed on the plan  | `planner` returns one recommendation and verifiable tasks; the method waits for your approval                       |
-| "Done" without anything having run                      | The `Stop` hook asks for your verify command when files changed and it hasn't run                                   |
-| A commit or push you didn't mean to allow               | `git commit` / `git push` ask for explicit confirmation                                                             |
-| Refactors built on unverified `grep` counts             | `refactor-audit` verifies candidates first and records what was rejected                                            |
-| Patterns applied by name instead of by need             | `design-patterns` maps a code smell to the smallest fix and says when _not_ to apply it; `planner` has it preloaded |
+| Problem                                                 | What the plugin does                                                                                             |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| A strong model spends tokens on `grep` and file reading | `reader` runs on a fast model and returns `path:line` evidence only                                              |
+| Implementation starts before anyone agreed on the plan  | `planner` returns one recommendation and verifiable tasks; the method waits for your approval                    |
+| "Done" without anything having run                      | The `Stop` hook asks for your verify command when files changed and it hasn't run                                |
+| A commit or push you didn't mean to allow               | `git commit` / `git push` ask for explicit confirmation                                                          |
+| Refactors built on unverified `grep` counts             | `refactor-audit` verifies candidates first and records what was rejected                                         |
+| Patterns applied by name instead of by need             | `design-guide` maps a code smell to the smallest fix and says when _not_ to apply it; `planner` has it preloaded |
+| Weak tests, guess-and-patch debugging, risky releases   | `engineering-practices` gives a situation → practice → when-not table for testing, debugging, commits, delivery and performance |
 
 ## Install
 
@@ -62,11 +63,11 @@ bash install.sh                    # global: ~/.config/opencode
 bash install.sh --scope project    # or into ./.opencode
 ```
 
-It installs the three agents, the three skills (as `baton-workflow`, …), the
+It installs the three agents, the four skills (as `baton-workflow`, …), the
 `/baton/init` command and the team template, and prints a `permissions` snippet
 to merge into `opencode.json` so the main session asks before commits too. It
 never edits your config and never overwrites a file it did not install (unless
-`--force`). Re-run it to update; `--prune` removes files a newer version no
+`--force`), and refuses a manifest that lists paths outside baton's folders. Re-run it to update; `--prune` removes files a newer version no
 longer ships. See [what differs](#opencode-differences).
 
 ## How a session looks
@@ -92,11 +93,11 @@ directly (`use the reader agent to find where X is defined`).
 
 ### Subagents
 
-| Agent         | Model    | Tools                                 | Use it for                                                                                                               |
-| ------------- | -------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `reader`      | `haiku`  | Read, Grep, Glob                      | Finding files and answering "where is X / how does Y work", with evidence. Never edits.                                  |
-| `planner`     | `opus`   | Read, Grep, Glob, WebFetch, WebSearch | Plans, design decisions and task breakdowns with a verifiable "done when". Has `design-patterns` preloaded. Never edits. |
-| `implementer` | `sonnet` | all                                   | Implementing one approved task, then running a real verification. No extras.                                             |
+| Agent         | Model    | Tools                                 | Use it for                                                                                                            |
+| ------------- | -------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `reader`      | `haiku`  | Read, Grep, Glob                      | Finding files and answering "where is X / how does Y work", with evidence. Never edits.                               |
+| `planner`     | `opus`   | Read, Grep, Glob, WebFetch, WebSearch | Plans, design decisions and task breakdowns with a verifiable "done when". Has `design-guide` preloaded. Never edits. |
+| `implementer` | `sonnet` | all                                   | Implementing one approved task, then running a real verification. No extras.                                          |
 
 Models are aliases, not IDs, so they don't age. If your plan doesn't include
 one, change the `model:` line in the agent file or use `inherit`.
@@ -104,17 +105,29 @@ one, change the `model:` line in the agent file or use `inherit`.
 ### Skills
 
 - **`workflow`** — when to delegate to which agent, the read → plan → approve →
-  implement → verify → report sequence, and the rules that keep it scoped (no
+  implement → verify → document → report sequence, and the rules that keep it scoped (no
   unrequested extras, no surprise reviewers, no commits without approval).
 - **`refactor-audit`** — before refactoring or applying design patterns: verify
   grep-based candidates by reading the code, measure what you can, order the
   work (characterization tests → static analysis → types → patterns) and write
   down what you decided _not_ to do and why.
-
-- **`design-patterns`** — a consultation guide: code smell → smallest fitting pattern →
-  when _not_ to apply it (state strings, repeated guards, branching on type, mixed
-  layers, scattered queries, third-party APIs…), plus a short list of practices that
-  usually pay off more than a pattern. Not a catalog to apply.
+- **`design-guide`** — a consultation guide: code smell → smallest fitting pattern →
+  when _not_ to apply it (state strings, repeated guards, permission checks, bloated
+  models, mixed layers, scattered queries, unreliable external calls…), architecture (monolith or
+  services, boundaries, messaging, ADRs…), backend (API
+  design, security, observability, safe deploys…), database design
+  (normalization, constraints, indexes, ledgers, expand/contract migrations, multi-tenancy…),
+  frontend (components, state, data fetching, accessibility, performance, progressive
+  enhancement…), principles (KISS, YAGNI, SOLID, DRY, ACID…) as lenses with their brakes, and a short list of
+  practices that usually pay off more than a pattern. Framework names are examples,
+  not requirements. Not a catalog to apply.
+- **`engineering-practices`** — how to work rather than how to design: testing
+  (what to test, fakes vs mocks, flaky tests, mutation checks), debugging (a method
+  from reproduction to root cause, and a symptom → technique table) and version
+  control (atomic commits, review, branching, secrets, releases), delivery
+  (pipelines, progressive deploys, rollbacks, runbooks, docs next to the code) and
+  performance with concurrency (measure first, bottlenecks, races, backpressure),
+  each with when _not_ to apply it.
 
 ### Command
 
@@ -126,7 +139,7 @@ one, change the `model:` line in the agent file or use `inherit`.
 
 [`templates/CLAUDE.md`](plugins/baton/templates/CLAUDE.md) is a short, editable set
 of universal working agreements (verify before "done", stay in scope, no commits
-without approval, check versions at the source, test data with a unique marker).
+without approval, update docs and version references before reporting, check versions at the source, test data with a unique marker).
 `/baton:init` offers to add it; copy it by hand if you prefer.
 
 ### Hooks
@@ -198,13 +211,17 @@ model. To run the _main_ session on a strong model only while planning, use
 
 ## opencode differences
 
-| Claude Code                              | opencode                                                                                                                                                                                               |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Agents pinned to `opus`/`sonnet`/`haiku` | No model aliases: agents inherit the session model. Pin one with `model: provider/model` in the installed agent file.                                                                                  |
-| `Stop` hook blocks "done" until verified | No stop hook. Verification is advisory: the `implementer` prompt and the `workflow` skill ask for it, nothing enforces it.                                                                             |
-| Commit guard hook                        | `ask` rules for `git commit`/`git push` (patterns in `plugins/baton/opencode/guarded-commands`). Covers `git -C` and chained commands; `bash -c '…'` only by best-effort patterns, aliases not at all. |
-| `commit_guard=off` in `.baton.conf`      | No effect; remove the rules instead.                                                                                                                                                                   |
-| `SessionStart` reminder                  | None. Skills are advertised by their descriptions.                                                                                                                                                     |
+| Claude Code                              | opencode                                                                                                                                                                                                                                                                        |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Agents pinned to `opus`/`sonnet`/`haiku` | No model aliases: agents inherit the session model. Pin one with `model: provider/model` in the installed agent file.                                                                                                                                                           |
+| `Stop` hook blocks "done" until verified | No stop hook. Verification is advisory: the `implementer` prompt and the `workflow` skill ask for it, nothing enforces it.                                                                                                                                                      |
+| Commit guard hook                        | `ask` rules for `git commit`/`git push` (patterns in `plugins/baton/opencode/guarded-commands`). Covers `git -C`, chained commands, and a wrapper or path before git (`env git commit`, `/usr/bin/git commit`); `bash -c '…'` only by best-effort patterns, aliases not at all. |
+| `commit_guard=off` in `.baton.conf`      | No effect; remove the rules instead.                                                                                                                                                                                                                                            |
+| `SessionStart` reminder                  | None. Skills are advertised by their descriptions.                                                                                                                                                                                                                              |
+
+In opencode a restricted agent can load only the skills it is given: the `planner`
+has `design-guide`; `engineering-practices` loads from the session or the
+`implementer`.
 
 Not verified yet: whether the approval prompt reaches you when the command runs
 inside a background subagent.
@@ -216,7 +233,7 @@ change run:
 
 ```bash
 claude plugin validate ./plugins/baton --strict
-bash tests/validate.sh
+bash tests/validate.sh   # also checks version, badge and changelog agree
 bash tests/hooks.sh
 bash tests/opencode.sh
 ```

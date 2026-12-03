@@ -5,8 +5,8 @@ Source of truth for conventions in this repo. `CLAUDE.md` only imports it.
 ## What this is
 
 A Claude Code marketplace with one plugin, `baton`: subagents routed by
-model (`planner` → opus, `implementer` → sonnet, `reader` → haiku), three skills
-(`workflow`, `refactor-audit`, `design-patterns`), one command (`/baton:init`), three hooks
+model (`planner` → opus, `implementer` → sonnet, `reader` → haiku), four skills
+(`workflow`, `refactor-audit`, `design-guide`, `engineering-practices`), one command (`/baton:init`), three hooks
 (commit confirmation, verification on Stop, session reminder) and a team
 `CLAUDE.md` template. Companion to, not part of, `sdd-toolkit`.
 
@@ -52,13 +52,24 @@ what does not, and the open questions: [`docs/opencode-support.md`](./docs/openc
   the install fails. If you edit the source text of `commands/init.md` or the
   `workflow` skill, update the table in `install.sh`.
 
+## Skills with area files
+
+A skill may keep long reference material in `.md` files next to `SKILL.md`
+(`design-guide`, `engineering-practices`) so the index stays short and the agent
+reads only the area it needs. `SKILL.md` points to them as
+`${CLAUDE_SKILL_DIR}/file.md`, and area files cite each other as `file.md` or
+`skill`'s `file.md`; `install.sh` copies every `.md` in the skill
+folder and drops that prefix for opencode. `tests/validate.sh` fails if a
+referenced file is missing. Keep tables with one column count, and write
+framework names as examples of an idea, never as requirements (principle 1).
+
 ## Verification
 
 All four must pass before any change is considered done:
 
 ```
 claude plugin validate ./plugins/baton --strict
-bash tests/validate.sh   # structure: JSON, agent/skill frontmatter, hook scripts
+bash tests/validate.sh   # structure, versions, skill area files, hook scripts
 bash tests/hooks.sh      # hook behavior against transcript fixtures
 bash tests/opencode.sh   # install.sh output: agents, skills, command, manifest
 ```
@@ -71,15 +82,17 @@ copy of `plugins/baton/`.
 ## Releases
 
 Version lives in `plugins/baton/.claude-plugin/plugin.json`; keep it equal to
-the README badge and the top `CHANGELOG.md` entry. Tags have no `v` prefix
-(`0.1.0`) and are created on `main` only after CI is green.
+the README badge, the top `CHANGELOG.md` entry and its link references
+(`tests/validate.sh` checks all of them). Tags have no `v` prefix (`0.1.0`) and
+are created on `main` only after CI is green. Before reporting any change, update
+the docs that describe it and every place the version appears (grep the old one).
 
 ## Layout
 
 ```
 assets/icon.png
 .claude-plugin/marketplace.json
-plugins/baton/{.claude-plugin,agents,skills,commands,hooks,templates,opencode}
+plugins/baton/{.claude-plugin,agents,skills/<name>/{SKILL.md,*.md},commands,hooks,templates,opencode}
 install.sh
 docs/opencode-support.md
 tests/{validate,hooks,opencode}.sh
