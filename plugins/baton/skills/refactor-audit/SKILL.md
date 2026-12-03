@@ -22,13 +22,14 @@ project code, guards of a different kind lumped together, an "N+1" that is dead 
 - For query changes, compare the query plan before and after on realistic data.
   The biggest wins are often not patterns: a function wrapped around an indexed
   column (`DATE(col) = ...`) can turn an index lookup into a scan.
-- For performance claims, keep the before/after numbers.
+- For performance claims, keep the before/after numbers (method and traps:
+  `engineering-practices`'s `performance.md`).
 
 ## 3. Order the work
 
 1. Characterization tests around the code you will touch, especially money,
    locks, and state transitions. Prove they bite: break the rule on purpose and
-   check a test fails.
+   check a test fails (see `engineering-practices`'s `testing.md`).
 2. Static analysis, with a baseline on legacy code so only new errors fail CI.
 3. Enums/types and strict typing, in new files first; not a global switch.
 4. Design patterns, last and only where a diff shows real duplication.
@@ -48,4 +49,5 @@ candidate without a reason gets proposed again next quarter.
 ## Output
 
 Verified findings (with corrected figures), the ordered plan, and the rejection
-list. Stop there; applying the plan is a separate, approved step.
+list. Stop there; applying the plan is a separate, approved step. To choose the
+fix for a verified finding, use `design-guide` and read the file for its area.

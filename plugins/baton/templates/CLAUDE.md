@@ -12,6 +12,7 @@
 
 - Do what was asked, then stop and report. Do not add features, tests, files,
   docs, or refactors that were not requested; mention them at the end instead.
+  Updating the docs that describe the change itself is part of the change.
 - If asked for ideas, options, or a plan, deliver them and wait for a go-ahead.
 - Follow the conventions already in the repo over your own preferences.
 
@@ -25,6 +26,10 @@
 - Never commit, push, delete data, or deploy without explicit approval.
 - Group commits by area or module (a handful per round), with the tests that
   belong to each change and version/docs last. Never one commit per fix.
+- Before reporting, update every doc that describes what changed (README,
+  `AGENTS.md`, changelog, `docs/`). If the work carries a version or tag, update
+  it everywhere it appears (manifest, badge, changelog, docs, code), found by
+  grepping for the old version. Never create the tag without approval.
 - Before pinning a dependency, action, or runtime version, check the latest
   stable on the official source; never rely on memory.
 

@@ -64,6 +64,12 @@ else
   bad "missing or empty opencode/guarded-commands"
 fi
 
+ver="$(grep -m1 '"version"' "$P/.claude-plugin/plugin.json" | sed -E 's/.*"version"[^"]*"([^"]+)".*/\1/')"
+grep -q "badge/plugin-$ver-" "$R/README.md" || bad "README badge does not match plugin.json version $ver"
+grep -qE "^\[$ver\]: " "$R/CHANGELOG.md" || bad "CHANGELOG has no link reference for $ver"
+grep -qE "^\[Unreleased\]: .*/compare/$ver\.\.\.HEAD\$" "$R/CHANGELOG.md" || bad "CHANGELOG [Unreleased] link must compare $ver...HEAD"
+[ "$(grep -m1 -E '^## \[[0-9]' "$R/CHANGELOG.md" | sed -E 's/^## \[([^]]+)\].*/\1/')" = "$ver" ] || bad "top CHANGELOG release does not match plugin.json version $ver"
+
 for cmd in $(grep -o 'hooks/[A-Za-z0-9._-]*\.sh' "$P/hooks/hooks.json" | sort -u); do
   [ -x "$P/$cmd" ] || bad "hook script missing or not executable: $cmd"
 done

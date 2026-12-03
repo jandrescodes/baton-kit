@@ -29,8 +29,25 @@ brief must be self-contained (goal, relevant paths, constraints, expected output
 4. **Verify.** A task is done only when a real check that exercises the change
    passed (tests, type-check, build, the changed command). Syntax-only checks
    do not count. If none can run, say which and why.
-5. **Report.** What changed, the verification result, anything left undone.
-   Then stop; extras are mentioned, not built.
+5. **Document.** Before reporting, update every doc that describes what you
+   changed (README, `AGENTS.md`/`CLAUDE.md`, changelog, `docs/`), so none states
+   the old behavior. If the work carries a version or tag, update it everywhere
+   it appears (manifest, badge, changelog, docs, code constants, install
+   snippets); find them by grepping for the old version, not from memory. Never
+   create the tag itself without approval.
+6. **Report.** What changed, the verification result, the docs and version
+   references updated, anything left undone. Then stop; extras are mentioned,
+   not built.
+
+## Related skills
+
+Advisory; load one when the work calls for it.
+
+- Planning or reviewing structure: `design-guide` (read only the file for the
+  area: code, architecture, backend, database or frontend).
+- Tests, a bug with an unclear cause, commits and releases, pipelines,
+  performance or concurrency: `engineering-practices`.
+- Before refactoring or auditing: `refactor-audit`.
 
 ## Setup
 
