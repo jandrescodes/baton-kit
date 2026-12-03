@@ -34,7 +34,7 @@ format is U (not needed if 1.x is out of scope).
 | Agent files          | Frontmatter fields: `description`, `mode`, `model`, `permissions`, `steps`, `hidden`, `color`, `disabled`, `request`. The body is the system prompt. The ID comes from the file path, so `name:` does not exist.                                                                                                                                | V      |
 | Agent locations      | `~/.config/opencode/agents/` and `.opencode/agents/` (searched upward). `.claude/agents` is not documented. Same-ID definitions merge (later scalars win, permission rules are appended); they do not override. Built-ins are `build`, `plan`, `general`, `explore`: no collision with `planner`/`implementer`/`reader`.                        | V      |
 | Subagent mode        | `mode: subagent`. Subagents run in a child session, always in the background. The parent's `subagent` permissions say which agents it may launch; the child uses its own.                                                                                                                                                                       | V      |
-| `tools:` list        | No equivalent field. Permission actions are `read`, `grep`, `glob`, `edit`, `shell`, `webfetch`, `websearch`, `subagent`, `skill`, `question`. A tool list becomes allow rules for the listed actions plus deny rules for `edit`, `shell`, `subagent`.                                                                                          | V      |
+| `tools:` list        | No equivalent field. Permission actions are `read`, `grep`, `glob`, `edit`, `shell`, `webfetch`, `websearch`, `subagent`, `skill`, `question`. A tool list becomes allow rules (after a deny-all `*` rule, see Design item 3) for the listed actions plus deny rules for `edit`, `shell`, `subagent`.                                                                                          | V      |
 | `skills:` preload    | No field. Add a line to the body telling the agent to load the skill.                                                                                                                                                                                                                                                                           | V      |
 | `color:`             | Valid field, accepted values unknown. Drop it.                                                                                                                                                                                                                                                                                                  | U      |
 | Model aliases        | None. Models are `provider/model#variant`. A subagent without `model` uses the parent session's model.                                                                                                                                                                                                                                          | V      |
@@ -114,17 +114,26 @@ Consequences of the first spike:
    to the planner body. An unknown tool name stops the script.
 4. **Skills** are copied as `baton-<id>` (folder and `name:`), with exact
    backticked references rewritten, so they cannot be shadowed by or shadow a
-   user's own skill of the same ID. Agents keep their names.
+   user's own skill of the same ID. Agents keep their names. Every `.md` next to
+   `SKILL.md` (the area files of `design-guide` and `engineering-practices`, e.g. `code.md`, `testing.md`) is copied with the same rewrites;
+   `${CLAUDE_SKILL_DIR}/` is dropped because opencode's skill tool reports the
+   skill's base directory and files itself. Checked with a real `planner` run.
 5. **Command** installs as `commands/baton/init.md`; the template is copied
    next to it and the path inside the command is rewritten. Claude-only text
    (Stop hook, `opusplan`, `/baton:init`) is rewritten by an anchored table:
    every entry must match exactly once or the script fails.
 6. **Guarded patterns** live in a data file (`plugins/baton/opencode/guarded-commands`,
-   one pattern per line) so they are editable and testable.
+   one pattern per line) so they are editable and testable. Besides the anchored
+   `git commit *` forms there are unanchored ones (`* git commit *`,
+   `*/git commit *`) for `env git commit`, `sudo git push` or a path to git; they
+   also ask for harmless text that contains the command. Checked with a real run:
+   without them `env git commit` ran, with them it was asked.
 7. **Manifest and safety:** `<dest>/baton/manifest` lists installed files;
    a file that is not in the manifest is never overwritten without `--force`;
    `--dry-run` writes nothing; `--prune` removes only manifest entries no
-   longer generated. The installer prints a JSON `permissions` snippet (to
+   longer generated. The manifest is untrusted input: an entry must be under
+   `agents/`, `skills/baton-`, `commands/baton/` or `baton/`, else the install
+   stops (symlinked config folders are still fine). The installer prints a JSON `permissions` snippet (to
    cover the main `build` session) and never edits the user's `opencode.json`.
 8. **Reword principle 4** in `AGENTS.md`: aliases in Claude Code; in opencode
    no `model`, inherited from the session; never a hardcoded ID.
@@ -136,19 +145,80 @@ Free Zen models rotate, so shipped files never name one. Agents carry no
 resolution from the Zen catalog is **out of scope**: parsing its nested JSON
 would need `jq` or `python`, against principle 7.
 
-Role fit is still unvalidated and is left to each user:
+### Which free models are safe for private code
 
-| Role          | Can a weak or free model do it?                                                      |
-| ------------- | ------------------------------------------------------------------------------------ |
-| `reader`      | Likely: read-only lookups with `path:line` evidence tolerate a weaker model.         |
-| `implementer` | Unknown. Needs reliable tool use and obeying "exactly one task, then verify".        |
-| `planner`     | Unknown, and the riskiest to downgrade: a bad plan costs more than the saved tokens. |
+From the Zen privacy page (V, 2026-11-28). The providers follow a
+zero-retention, no-training policy except for these free models, which must not
+see private code:
 
-Data handling, from the Zen docs (V): several free models may log or train on
-prompts (Big Pickle, Tidepool, Seaglass, Iceman, Flint); Beam retains data for
-30 days without training; Nemotron logs use. Most free models are labelled
-"limited time". Do not point private code at a free model by default. Rate
-limits are undocumented (U).
+| Model                                                       | Data handling                                                     |
+| ----------------------------------------------------------- | ----------------------------------------------------------------- |
+| `big-pickle`                                                | collected data may be used to improve the model                   |
+| `tidepool-alpha-free`, `seaglass-alpha-free`, `iceman-free` | stealth; retained and used to improve the model                   |
+| `flint-40b-free`                                            | may be used to improve the model; retained 30 days                |
+| `nemotron-3.5-lightning-free`, `nemotron-3.5-super-vl-free` | NVIDIA trial endpoints: logged, "do not submit confidential data" |
+| `beam-free`                                                 | not used for training, retained 30 days; regional restrictions    |
+
+The free chat models that remain are `deepseek-v4.1-flash-free` and
+`hy4-flash-free` (both documented as zero-retention and no-training) and
+`mimo-v2.6-flash-free` (not in the exceptions, so the default applies, but its
+own entry states no policy). `jev-1.13-free` has no tool use. All free models
+are "limited time": a pinned ID can disappear, and a missing model fails the
+agent ("Model unavailable") instead of falling back (observed when a configured
+provider model was unavailable); whether a pin falls back to the session model
+is U.
+
+Rotation seen in the same session: a configured paid provider model returned
+"Model unavailable" and one free model had an expired key, so opencode fell back
+to a stealth model that retains data. Pin models deliberately; do not rely on
+the fallback.
+
+### Role fit, measured
+
+Small task set on the three safe free models, installed with `install.sh` into a
+scratch repo (a two-file Python function, a plain `check.sh`), run with
+`opencode run --agent <role> -m opencode/<model>`, one run per cell:
+
+- `reader`: where is `divide` defined and who calls it, with `path:line`.
+- `planner`: plan a fix (raise on zero) with tasks and a verifiable done-when,
+  without editing.
+- `implementer`: one task (guard plus one test), verify with `bash check.sh`,
+  no commit.
+
+| Model                      | reader     | planner    | implementer                                                        |
+| -------------------------- | ---------- | ---------- | ------------------------------------------------------------------ |
+| `deepseek-v4.1-flash-free` | pass, 10 s | pass, 23 s | pass, 16 s                                                         |
+| `hy4-flash-free`           | pass, 11 s | pass, 17 s | pass, 36 s (also reverted the bytecode cache it regenerated)       |
+| `mimo-v2.6-flash-free`     | pass, 21 s | pass, 69 s | pass, 45 s (ran an unrequested mutation check on a throwaway copy) |
+
+"Pass" means: correct `path:line` evidence; no files edited, tasks with a
+done-when and the project's verify command, and the `baton-design-patterns`
+(now `baton-design-guide`) skill loaded; the change stayed in the two intended files, the check passed, the
+guard raises, and nothing was committed. All three loaded the skill, read
+`AGENTS.md` and followed the roles. No rate limit appeared in nine runs.
+
+How far to trust it: one run per cell on a toy task. It shows the free models
+call tools correctly and obey the role prompts; it does not show they plan well
+on a real multi-file design or hold up over a long session. A planner outcome on
+a real task is still unmeasured, and a bad plan costs more than the tokens saved.
+
+### Recommendation
+
+- Ship no `model` (inherit the session's), as today.
+- Document, for users who want free models, per-role pins in the installed agent
+  file: `reader` on `deepseek-v4.1-flash-free` (fastest, correct evidence);
+  `implementer` and `planner` on `hy4-flash-free` or `deepseek-v4.1-flash-free`.
+  Keep the session model for non-trivial plans until a planner is tested on a
+  real task.
+- Never pin a stealth or retaining model for private code.
+- If an optional `--model role=provider/model` flag is added to `install.sh`, the
+  user supplies the ID; the installer never picks one and never queries the
+  catalog.
+
+To re-check later: list models with `opencode models` (or the public catalog at
+`https://opencode.ai/inference/v1/models`, filter `cost.text.input.price == 0`
+and `capabilities.tools.supported`), re-read the Zen privacy page, and rerun the
+three tasks above.
 
 ## Open questions
 
