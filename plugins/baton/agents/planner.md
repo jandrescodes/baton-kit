@@ -4,7 +4,7 @@ description: Produces a plan, spec, or design decision before any code is writte
 tools: Read, Grep, Glob, WebFetch, WebSearch
 model: opus
 skills:
-  - design-patterns
+  - design-guide
 color: purple
 ---
 

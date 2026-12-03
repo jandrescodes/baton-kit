@@ -26,6 +26,25 @@ for s in "$P"/skills/*/; do
   [ -n "$(fm "$f" description)" ] || bad "skill $n: missing description"
 done
 
+for s in "$P"/skills/*/; do
+  for ref in $(grep -o '\${CLAUDE_SKILL_DIR}/[A-Za-z0-9._-]*' "$s/SKILL.md" | sed 's|.*/||' | sort -u); do
+    [ -f "$s/$ref" ] || bad "skill $(basename "$s"): SKILL.md points to missing file $ref"
+  done
+done
+
+# Area files cite each other as `file.md` (same skill) or `skill`'s `file.md`.
+for f in "$P"/skills/*/*.md; do
+  here="$(basename "$(dirname "$f")")"
+  while IFS= read -r ref; do
+    case "$ref" in
+      *"'s "*) sk="${ref%%\`\'s *}"; sk="${sk#\`}"; nm="${ref##*\`\'s \`}"; nm="${nm%\`}" ;;
+      *) sk="$here"; nm="${ref#\`}"; nm="${nm%\`}" ;;
+    esac
+    case "$nm" in AGENTS.md|CLAUDE.md|README.md|CHANGELOG.md) continue ;; esac
+    [ -f "$P/skills/$sk/$nm" ] || bad "${f#$R/}: reference to missing $sk/$nm"
+  done < <(grep -oE "(\`[a-z-]+\`'s )?\`[A-Za-z-]+\.md\`" "$f" | sort -u)
+done
+
 for c in "$P"/commands/*.md; do
   [ -n "$(fm "$c" description)" ] || bad "command $(basename "$c" .md): missing description"
 done

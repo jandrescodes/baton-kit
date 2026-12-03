@@ -15,10 +15,16 @@ for s in "$SRC_OVERRIDE"/skills/*/; do
   [ "$(sed -n 's/^name: //p' "$f" | head -1)" = "baton-$id" ] || bad "skill $id: name must equal folder baton-$id"
   # Stripping the prefix must give back the source: only baton- was added.
   # The workflow skill also gets Claude-only wording rewritten; it is checked below.
-  [ "$id" = workflow ] || [ "$(sed 's/baton-//g' "$f")" = "$(cat "$s/SKILL.md")" ] || bad "skill $id: body differs from source beyond the baton- prefix"
+  [ "$id" = workflow ] || [ "$(sed 's/baton-//g' "$f")" = "$(sed 's|\${CLAUDE_SKILL_DIR}/||g' "$s/SKILL.md")" ] || bad "skill $id: body differs from source beyond the baton- prefix"
+  # Area guides next to SKILL.md must be installed too, with no Claude-only path left.
+  for g in "$s"*.md; do
+    [ "$(basename "$g")" = SKILL.md ] && continue
+    [ -f "$T/out/skills/baton-$id/$(basename "$g")" ] || { bad "skill $id: $(basename "$g") not installed"; continue; }
+    [ "$(sed 's/baton-//g' "$T/out/skills/baton-$id/$(basename "$g")")" = "$(sed 's|\${CLAUDE_SKILL_DIR}/||g' "$g")" ] || bad "skill $id: $(basename "$g") differs from source beyond the baton- prefix"
+  done
 done
 
-grep -q '`baton-refactor-audit`' "$T/out/skills/baton-design-patterns/SKILL.md" 2>/dev/null || bad "design-patterns: reference to refactor-audit not rewritten"
+grep -q '`baton-refactor-audit`' "$T/out/skills/baton-design-guide/SKILL.md" 2>/dev/null || bad "design-guide: reference to refactor-audit not rewritten"
 
 # Agents: each rule flattened to "action resource effect".
 flat() { awk '/^  - action:/{a=$3; gsub(/"/,"",a)} /^    resource:/{r=$0; sub(/^    resource: "/,"",r); sub(/"$/,"",r)} /^    effect:/{print a, r, $2}' "$1"; }
@@ -49,15 +55,15 @@ for a in webfetch websearch; do
 done
 for id in reader planner; do has "$T/out/agents/$id.md" '* * deny' || bad "agent $id: missing deny-all rule (MCP and code execution would stay open)"; done
 has "$T/out/agents/implementer.md" '* * deny' && bad "agent implementer: must not deny everything"
-has "$T/out/agents/planner.md" 'skill baton-design-patterns allow' || bad "agent planner: preloaded skill must stay allowed"
-grep -q 'load the `baton-design-patterns` skill' "$T/out/agents/planner.md" || bad "agent planner: missing skill-load line"
+has "$T/out/agents/planner.md" 'skill baton-design-guide allow' || bad "agent planner: preloaded skill must stay allowed"
+grep -q 'load the `baton-design-guide` skill' "$T/out/agents/planner.md" || bad "agent planner: missing skill-load line"
 
 while IFS= read -r g; do
   has "$T/out/agents/implementer.md" "shell $g ask" || bad "agent implementer: missing ask rule for $g"
 done < <(grep -vE '^[[:space:]]*(#|$)' "$SRC_OVERRIDE/opencode/guarded-commands")
 
 # Claude-only wording must not survive anywhere in the output.
-if grep -rnE 'CLAUDE_PLUGIN_ROOT|/baton:init|opusplan|`Stop` hook|^argument-hint:|commit_guard' "$T/out" >"$T/leak"; then
+if grep -rnE 'CLAUDE_PLUGIN_ROOT|CLAUDE_SKILL_DIR|/baton:init|opusplan|`Stop` hook|^argument-hint:|commit_guard' "$T/out" >"$T/leak"; then
   bad "Claude-only text left in the output: $(head -3 "$T/leak" | tr '\n' ' ')"
 fi
 grep -q '/baton/init' "$T/out/skills/baton-workflow/SKILL.md" || bad "workflow: /baton/init not referenced"
@@ -106,10 +112,6 @@ inst --dest "$M" --prune >/dev/null || bad "--prune failed"
 grep -qxF skills/baton-old/SKILL.md "$M/baton/manifest" && bad "--prune kept the entry in the manifest"
 [ "$(cat "$M/skills/own.md")" = mine ] || bad "--prune touched a file that is not in the manifest"
 
-bash "$R/install.sh" --bogus >/dev/null 2>&1 && bad "unknown option must fail"
-
-[ "$fail" -eq 0 ] && echo "opencode: ok"
-exit "$fail"
 # A tampered manifest must not let --prune delete files outside baton's folders.
 for evil in opencode.json skills/own.md agents.md commands/mine.md '/etc/hosts' 'agents/../opencode.json'; do
   X="$T/x"; rm -rf "$X"
@@ -123,3 +125,7 @@ for evil in opencode.json skills/own.md agents.md commands/mine.md '/etc/hosts' 
   done
 done
 
+bash "$R/install.sh" --bogus >/dev/null 2>&1 && bad "unknown option must fail"
+
+[ "$fail" -eq 0 ] && echo "opencode: ok"
+exit "$fail"

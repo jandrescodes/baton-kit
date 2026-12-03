@@ -95,7 +95,13 @@ for id in $ids; do
   mkdir -p "$out"
   expr=""
   for other in $ids; do expr="$expr;s/\`$other\`/\`baton-$other\`/g"; done
-  sed -e "s/^name: $id\$/name: baton-$id/" -e "${expr#;}" "$SRC/skills/$id/SKILL.md" > "$out/SKILL.md"
+  # Files next to SKILL.md (area guides) are copied too, with the same sibling
+  # rewrites. ${CLAUDE_SKILL_DIR}/ is Claude Code only: opencode lists the
+  # skill's files and its base directory itself, so a bare file name is enough.
+  for sf in "$SRC/skills/$id"/*.md; do
+    n="$(basename "$sf")"
+    sed -e "s/^name: $id\$/name: baton-$id/" -e "${expr#;}" -e 's|\${CLAUDE_SKILL_DIR}/||g' "$sf" > "$out/$n"
+  done
   grep -qx "name: baton-$id" "$out/SKILL.md" || die "skill $id: frontmatter name not rewritten"
 done
 
