@@ -158,6 +158,78 @@ for v in banana ""; do
   [ ! -e "$T/d-bad" ] || bad "delegation: invalid/missing value (${v:-none}) wrote files"
 done
 
+# --model: pins are validated before anything is written, and only named roles get a model line.
+mapfile -t AG < <(for a in "$SRC_OVERRIDE"/agents/*.md; do basename "$a" .md; done)
+r1="${AG[0]}"; r2="${AG[1]}"
+modelof() { fmof "$1/agents/$2.md" | grep '^model:'; }
+for id in "${AG[@]}"; do modelof "$T/out" "$id" >/dev/null && bad "--model: default install must not pin $id"; done
+pin() { local d="$1"; shift; bash "$R/install.sh" --src "$SRC_OVERRIDE" --dest "$d" "$@" >"$T/pout" 2>"$T/perr"; }
+pin "$T/p1" --model "$r1=acme/fast-1" || bad "--model: one pin failed: $(cat "$T/perr")"
+[ "$(modelof "$T/p1" "$r1")" = 'model: "acme/fast-1"' ] || bad "--model: $r1 must carry the quoted model line"
+[ "$(fmof "$T/p1/agents/$r1.md" | sed -n 2,3p)" = $'mode: subagent\nmodel: "acme/fast-1"' ] || bad "--model: model must follow mode: subagent"
+for id in "${AG[@]}"; do [ "$id" = "$r1" ] || ! modelof "$T/p1" "$id" >/dev/null || bad "--model: $id must not be pinned"; done
+[ ! -s "$T/perr" ] || bad "--model: a clean pin printed to stderr: $(cat "$T/perr")"
+pin "$T/p2" --model "$r1=acme/fast-1" --model "$r2=zen/other:v2@x#high" || bad "--model: two pins failed: $(cat "$T/perr")"
+[ "$(modelof "$T/p2" "$r1")" = 'model: "acme/fast-1"' ] && [ "$(modelof "$T/p2" "$r2")" = 'model: "zen/other:v2@x#high"' ] || bad "--model: two pins not both written"
+grep -rnE '^  - (action|resource|effect): [^"a-z]' "$T/p2/agents" >/dev/null && bad "--model: unquoted YAML scalar"
+
+nl=$'\n'
+while IFS='|' read -r label want a1 a2; do
+  rm -rf "$T/pb"
+  case "$label" in
+    missing) args=(--model) ;;
+    twice) args=(--model "$r1=a/b" --model "$r1=c/d") ;;
+    *) args=(--model "$a1"); [ -z "$a2" ] || args+=(--model "$a2") ;;
+  esac
+  pin "$T/pb" "${args[@]}"; rc=$?
+  [ "$rc" -eq 1 ] || bad "--model $label: must exit 1, got $rc"
+  grep -q -e "$want" "$T/perr" || bad "--model $label: stderr lacks '$want': $(cat "$T/perr")"
+  [ ! -e "$T/pb" ] || bad "--model $label: wrote files"
+done <<EOF2
+missing|needs a value|
+unknown|unknown role|nosuchrole=a/b|
+twice|given twice|
+empty|empty model|$r1=|
+noslash|provider/model|$r1=justmodel|
+nosep|role=provider/model|$r1|
+space|invalid character|$r1=a/b c|
+quote|invalid character|$r1=a/b"c|
+squote|invalid character|$r1=a/b'c|
+EOF2
+rm -rf "$T/pb"
+pin "$T/pb" --model "$r1=a/b${nl}x: y"; rc=$?
+[ "$rc" -eq 1 ] && grep -q 'invalid character' "$T/perr" && [ ! -e "$T/pb" ] || bad "--model newline: must fail with the character message and write nothing"
+
+# Privacy warning: a retaining model warns (exit 0), others stay quiet.
+ret="$(grep -vE '^[[:space:]]*(#|$)' "$SRC_OVERRIDE/opencode/retaining-models" 2>/dev/null | head -1)"
+[ -n "$ret" ] || bad "retaining-models: no entry to test with"
+pin "$T/pr" --model "$r1=opencode/$ret#fast" || bad "retaining model: install must still succeed"
+grep -q "warning: $ret " "$T/perr" || bad "retaining model: no warning on stderr for $ret"
+[ "$(modelof "$T/pr" "$r1")" = "model: \"opencode/$ret#fast\"" ] || bad "retaining model: the pin must still be written"
+pin "$T/pn" --model "$r1=opencode/not-a-listed-model" && ! grep -q warning "$T/perr" || bad "non-retaining model: must not warn"
+cp -r "$SRC_OVERRIDE" "$T/nosrc"; rm -f "$T/nosrc/opencode/retaining-models"
+bash "$R/install.sh" --src "$T/nosrc" --dest "$T/pm" --model "$r1=a/$ret" >/dev/null 2>"$T/perr" || bad "missing retaining-models: install must not fail"
+grep -q 'check for pinned models was skipped' "$T/perr" || bad "missing retaining-models: no skipped warning"
+
+# Pins are not remembered: re-installing without --model drops the pin and says so.
+pin "$T/pr2" --model "$r1=acme/fast-1" --model "$r2=acme/slow-2" || bad "re-install: first install failed"
+pin "$T/pr2" --dry-run
+grep -qF "agents/$r1.md: model acme/fast-1 dropped; pass --model $r1=acme/fast-1 to keep it" "$T/perr" || bad "re-install: dry run lacks the notice"
+modelof "$T/pr2" "$r1" >/dev/null || bad "re-install: dry run removed the pin"
+pin "$T/pr2" --model "$r1=acme/fast-1" || bad "re-install: keeping a pin failed"
+grep -q "agents/$r1.md: model" "$T/perr" && bad "re-install: a kept pin must not print the notice"
+grep -qF "agents/$r2.md: model acme/slow-2 dropped; pass --model $r2=acme/slow-2 to keep it" "$T/perr" || bad "re-install: dropped $r2 pin lacks the notice"
+pin "$T/pr2" || bad "re-install: failed"
+for id in "${AG[@]}"; do modelof "$T/pr2" "$id" >/dev/null && bad "re-install: $id kept its pin"; done
+
+# Roles come from the agents under test: an added agent is a valid role.
+cp -r "$SRC_OVERRIDE" "$T/xsrc"; cp "$T/xsrc/agents/$r1.md" "$T/xsrc/agents/scout.md"
+bash "$R/install.sh" --src "$T/xsrc" --dest "$T/px" --model scout=acme/fast-1 >/dev/null 2>"$T/perr" || bad "--model: pin on an added agent failed: $(cat "$T/perr")"
+grep -qx 'model: "acme/fast-1"' "$T/px/agents/scout.md" || bad "--model: added agent not pinned"
+modelof "$T/px" "$r1" >/dev/null && bad "--model: pin leaked to $r1"
+rm -f "$T/xsrc/agents/$r2.md"
+bash "$R/install.sh" --src "$T/xsrc" --dest "$T/py" --model "$r2=a/b" >/dev/null 2>&1 && bad "--model: a role missing from the agents under test must be unknown"
+
 bash "$R/install.sh" --bogus >/dev/null 2>&1 && bad "unknown option must fail"
 
 [ "$fail" -eq 0 ] && echo "opencode: ok"

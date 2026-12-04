@@ -118,7 +118,8 @@ client uses to pick a subagent). The value is fixed until the next install.
 2. **opencode only.** No `--target claude`: a Claude copy would be a hookless
    second install that contradicts the plugin path.
 3. **Agents:** drop `name`, `tools`, `model`, `skills`, `color`; add
-   `mode: subagent`; turn `tools:` into rules: a `* deny` first (a tool list is
+   `mode: subagent` (and `model: "<value>"` right after it for a role named with
+   `--model`); turn `tools:` into rules: a `* deny` first (a tool list is
    an allowlist in Claude Code, so MCP tools and code execution must be off
    too), then allow for the listed tools and explicit denies; add the guarded-command
    `ask` rules to any agent whose shell is not denied; add the skill-load line
@@ -146,7 +147,15 @@ client uses to pick a subagent). The value is fixed until the next install.
    `agents/`, `skills/baton-`, `commands/baton/` or `baton/`, else the install
    stops (symlinked config folders are still fine). The installer prints a JSON `permissions` snippet (to
    cover the main `build` session) and never edits the user's `opencode.json`.
-8. **Reword principle 4** in `AGENTS.md`: aliases in Claude Code; in opencode
+8. **Model pins:** `install.sh --model role=provider/model` (repeatable) pins an
+   agent. Roles are the agent file names in the source; the value is validated
+   (`[A-Za-z0-9._:@#/-]`, one `/`) before anything is written, and written
+   quoted. Pins are not remembered: re-installing without `--model` drops them,
+   and the installer prints `agents/<id>.md: model <old> dropped; pass --model
+<id>=<old> to keep it`. A pin that matches `opencode/retaining-models` warns
+   on stderr and still installs; a missing list skips the check with a warning.
+   No catalog is queried.
+9. **Reword principle 4** in `AGENTS.md`: aliases in Claude Code; in opencode
    no `model`, inherited from the session; never a hardcoded ID.
 
 ## Models
@@ -158,7 +167,10 @@ would need `jq` or `python`, against principle 7.
 
 ### Which free models are safe for private code
 
-From the Zen privacy page (V, 2026-11-28). The providers follow a
+From the Zen privacy page (V, 2026-11-28). The IDs of the models that keep data
+live in `plugins/baton/opencode/retaining-models`, the file `install.sh` reads
+to warn on `--model`; this table keeps the reasons. The list is a dated
+snapshot: a model that is absent is not known to be safe. The providers follow a
 zero-retention, no-training policy except for these free models, which must not
 see private code:
 
@@ -215,9 +227,11 @@ a real task is still unmeasured, and a bad plan costs more than the tokens saved
 
 ### Recommendation
 
-- Ship no `model` (inherit the session's), as today.
-- Document, for users who want free models, per-role pins in the installed agent
-  file: `reader` on `deepseek-v4.1-flash-free` (fastest, correct evidence);
+- Ship no `model` (inherit the session's), as today. A pinned model that
+  disappears gives "Model unavailable", with no fallback.
+- Pin per role at install time with `install.sh --model role=provider/model`
+  (repeatable); it survives only until the next install without `--model`. For
+  users who want free models: `reader` on `deepseek-v4.1-flash-free` (fastest, correct evidence);
   `implementer` and `planner` on `hy4-flash-free` or `deepseek-v4.1-flash-free`.
   Keep the session model for non-trivial plans until a planner is tested on a
   real task.

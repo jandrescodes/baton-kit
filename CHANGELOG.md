@@ -19,6 +19,11 @@ Semantic versioning. The canonical version lives in
   count as `auto`), shown in the `SessionStart` reminder and in `/baton:init`.
 - `install.sh --delegation auto|ask|off` for opencode, where the mode is fixed
   at install time.
+- `install.sh --model role=provider/model` for opencode (repeatable): pins an
+  agent to a model, validated before anything is written. Re-installing without
+  it drops the pin and says so. Warns, without failing, when the model is in
+  `plugins/baton/opencode/retaining-models`, a dated data file of free models
+  that keep data.
 
 ### Changed
 

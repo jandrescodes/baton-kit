@@ -1,0 +1,17 @@
+# Models that must not see private code: their provider keeps the prompts or
+# uses them to improve the model. install.sh warns when --model pins one.
+# One model ID per line; blank lines and lines starting with # are ignored.
+#
+# Matching ignores the provider and any "#variant": for
+# "--model reader=opencode/big-pickle#fast" the entry compared is "big-pickle".
+#
+# This is a dated snapshot (2026-11-28) of the Zen privacy page. Free models
+# rotate and policies change, so a model missing here is not known to be safe.
+big-pickle
+tidepool-alpha-free
+seaglass-alpha-free
+iceman-free
+flint-40b-free
+nemotron-3.5-lightning-free
+nemotron-3.5-super-vl-free
+beam-free

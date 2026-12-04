@@ -44,6 +44,9 @@ what does not, and the open questions: [`docs/opencode-support.md`](./docs/openc
 - The commit guard is `plugins/baton/opencode/guarded-commands` (one shell
   pattern per line), turned into `ask` rules. There is no stop hook in opencode,
   so verification there is advisory.
+- `--model role=provider/model` pins an agent; roles come from `$SRC/agents`,
+  the value is validated before any write, and `opencode/retaining-models` (a
+  dated snapshot) only warns. Never add a catalog lookup (principle 7).
 - Generated agent YAML quotes every scalar (`action: "*"`): an unquoted `*` is
   an alias and opencode drops the agent silently. Run `opencode debug agents`
   on the installed files after changing the generator; the tests alone cannot

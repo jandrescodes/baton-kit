@@ -14,12 +14,13 @@ FORCE=0
 PRUNE=0
 SNIPPET=0
 DELEGATION=auto
+PINS=""
 
 usage() {
   cat <<USAGE
 Usage: install.sh [--scope global|project] [--dest DIR] [--src DIR]
                   [--dry-run] [--force] [--prune] [--print-snippet]
-                  [--delegation auto|ask|off]
+                  [--delegation auto|ask|off] [--model ROLE=PROVIDER/MODEL]...
 
   --scope   global (default): ~/.config/opencode; project: ./.opencode
   --dest    install into DIR instead (overrides --scope)
@@ -29,6 +30,10 @@ Usage: install.sh [--scope global|project] [--dest DIR] [--src DIR]
   --prune   remove files baton installed earlier that are no longer generated
   --delegation  auto (default), ask or off: how the agents are used, fixed at
                 install time because opencode reads no .baton.conf
+  --model   pin an agent to a model, e.g. reader=opencode/deepseek-v4.1-flash-free;
+            repeatable, ROLE is an agent name; without it an agent inherits the
+            session model. A pin that disappears fails the agent: there is no
+            fallback. Warns when the model is in opencode/retaining-models.
   --print-snippet  print only the JSON permissions to merge into opencode.json
 USAGE
 }
@@ -53,6 +58,7 @@ while [ $# -gt 0 ]; do
     --dest)  [ $# -ge 2 ] || die "--dest needs a value"; DEST="$2"; shift 2 ;;
     --src)   [ $# -ge 2 ] || die "--src needs a value"; SRC="$2"; shift 2 ;;
     --delegation) [ $# -ge 2 ] || die "--delegation needs a value: auto|ask|off"; DELEGATION="$2"; shift 2 ;;
+    --model) [ $# -ge 2 ] || die "--model needs a value: role=provider/model"; case "$2" in *$'\n'*) die "--model: invalid character in model (allowed: A-Z a-z 0-9 . _ : @ # / -)" ;; esac; PINS="$PINS$2"$'\n'; shift 2 ;;
     --dry-run) DRY=1; shift ;;
     --force) FORCE=1; shift ;;
     --prune) PRUNE=1; shift ;;
@@ -70,6 +76,49 @@ case "$SCOPE" in
   *) die "--scope must be global or project" ;;
 esac
 [ -d "$SRC/skills" ] || die "no skills folder in source: $SRC"
+
+# --model pins are checked before anything is staged or written. Roles are the
+# agent file names of the source, not a fixed list. The value ends up inside a
+# quoted YAML scalar, so only a conservative character set is accepted.
+roles=""
+for f in "$SRC"/agents/*.md; do [ -f "$f" ] && roles="$roles $(basename "$f" .md)"; done
+seen=" "
+while IFS= read -r p; do
+  [ -n "$p" ] || continue
+  case "$p" in *=*) ;; *) die "--model: expected role=provider/model, got: $p" ;; esac
+  r="${p%%=*}"; v="${p#*=}"
+  case "$roles " in *" $r "*) ;; *) die "--model: unknown role '$r' (roles:$roles)" ;; esac
+  case "$seen" in *" $r "*) die "--model: role '$r' given twice" ;; esac
+  seen="$seen$r "
+  [ -n "$v" ] || die "--model: empty model for role '$r'"
+  case "$v" in *[!A-Za-z0-9._:@#/-]*) die "--model: invalid character in model for '$r' (allowed: A-Z a-z 0-9 . _ : @ # / -)" ;; esac
+  case "$v" in */*) ;; *) die "--model: model for '$r' must be provider/model, got: $v" ;; esac
+done <<< "$PINS"
+
+pin_of() {
+  local p
+  while IFS= read -r p; do
+    [ "${p%%=*}" = "$1" ] && { printf '%s' "${p#*=}"; return; }
+  done <<< "$PINS"
+  return 0
+}
+
+# A pinned model that keeps data is allowed, with a warning. The list is a
+# dated snapshot read from a file; no catalog is queried.
+if [ -n "$PINS" ]; then
+  RET="$SRC/opencode/retaining-models"
+  if [ -r "$RET" ]; then
+    while IFS= read -r p; do
+      [ -n "$p" ] || continue
+      m="${p#*=}"; m="${m#*/}"; m="${m%%#*}"
+      if grep -vE '^[[:space:]]*(#|$)' "$RET" | grep -qxF -- "$m"; then
+        echo "install.sh: warning: $m is listed in opencode/retaining-models: its provider may keep prompts or train on them, so do not use it on private code" >&2
+      fi
+    done <<< "$PINS"
+  else
+    echo "install.sh: warning: cannot read $RET; the privacy check for pinned models was skipped" >&2
+  fi
+fi
 
 # The same guarded patterns as the agents, as global rules, so the main session
 # asks too. It is printed, never merged: opencode.json belongs to the user.
@@ -181,8 +230,8 @@ done
 
 # Agents: opencode has no model aliases, tool lists, or skill preloading, and
 # the agent ID is the file name. So `name`, `tools`, `model`, `skills` and
-# `color` are dropped (no `model` means the session model is inherited) and the
-# tool list becomes permission rules. Rules are last-match-wins.
+# `color` are dropped (no `model` means the session model is inherited, unless
+# --model pins one) and the tool list becomes permission rules. Rules are last-match-wins.
 rule() { printf '  - action: "%s"\n    resource: "%s"\n    effect: %s\n' "$1" "$2" "$3"; }
 
 for f in "$SRC"/agents/*.md; do
@@ -214,6 +263,8 @@ for f in "$SRC"/agents/*.md; do
     echo "---"
     echo "$desc$agent_note"
     echo "mode: subagent"
+    pin="$(pin_of "$id")"
+    [ -z "$pin" ] || echo "model: \"$pin\""
     echo "permissions:"
     # A tool list is an allowlist in Claude Code: everything not named is off,
     # MCP tools and code execution included. Deny all first; later rules win.
@@ -273,6 +324,18 @@ while IFS= read -r f; do
   if [ ! -e "$DEST/$f" ] && [ ! -L "$DEST/$f" ]; then st=new
   elif cmp -s "$STAGE/$f" "$DEST/$f"; then st=unchanged
   else st=updated; fi
+  # Pins are not remembered: re-installing without --model drops them.
+  case "$f" in
+    agents/*.md)
+      if [ "$st" = updated ] && grep -qxF -- "$f" "$OLD"; then
+        oldm="$(awk 'NR==1&&$0=="---"{f=1;next} f&&$0=="---"{exit} f' "$DEST/$f" | sed -n 's/^model: "\(.*\)"$/\1/p')"
+        newm="$(awk 'NR==1&&$0=="---"{f=1;next} f&&$0=="---"{exit} f' "$STAGE/$f" | sed -n 's/^model: "\(.*\)"$/\1/p')"
+        if [ -n "$oldm" ] && [ "$oldm" != "$newm" ]; then
+          aid="$(basename "$f" .md)"
+          echo "$f: model $oldm dropped; pass --model $aid=$oldm to keep it" >&2
+        fi
+      fi ;;
+  esac
   printf '  %-9s %s\n' "$st" "$f"
   if [ "$DRY" -eq 0 ] && [ "$st" != unchanged ]; then
     mkdir -p "$(dirname "$DEST/$f")"

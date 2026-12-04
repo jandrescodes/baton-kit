@@ -62,6 +62,7 @@ bash install.sh --dry-run          # see what would be installed
 bash install.sh                    # global: ~/.config/opencode
 bash install.sh --scope project    # or into ./.opencode
 bash install.sh --delegation ask   # auto (default), ask or off, fixed at install
+bash install.sh --model reader=opencode/deepseek-v4.1-flash-free   # pin a role; repeatable
 ```
 
 It installs the three agents, the four skills (as `baton-workflow`, …), the
@@ -70,6 +71,14 @@ to merge into `opencode.json` so the main session asks before commits too. It
 never edits your config and never overwrites a file it did not install (unless
 `--force`), and refuses a manifest that lists paths outside baton's folders. Re-run it to update; `--prune` removes files a newer version no
 longer ships. See [what differs](#opencode-differences).
+
+By default agents inherit the session model. `--model role=provider/model` pins
+one (the role is an agent name such as `reader`); roles you do not name keep
+inheriting. Pins are not remembered: re-installing without `--model` drops them
+and prints which ones. A pinned model that disappears gives "Model unavailable",
+with no fallback to the session model. The installer warns when the model is in
+`plugins/baton/opencode/retaining-models`, a dated snapshot (2026-11-28) of
+free models that keep data: a model that is not listed is not known to be safe.
 
 ## How a session looks
 
@@ -240,7 +249,7 @@ model. To run the _main_ session on a strong model only while planning, use
 
 | Claude Code                              | opencode                                                                                                                                                                                                                                                                        |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Agents pinned to `opus`/`sonnet`/`haiku` | No model aliases: agents inherit the session model. Pin one with `model: provider/model` in the installed agent file.                                                                                                                                                           |
+| Agents pinned to `opus`/`sonnet`/`haiku` | No model aliases: agents inherit the session model. Pin one with `install.sh --model role=provider/model`.                                                                                                                                                                      |
 | `Stop` hook blocks "done" until verified | No stop hook. Verification is advisory: the `implementer` prompt and the `workflow` skill ask for it, nothing enforces it.                                                                                                                                                      |
 | Commit guard hook                        | `ask` rules for `git commit`/`git push` (patterns in `plugins/baton/opencode/guarded-commands`). Covers `git -C`, chained commands, and a wrapper or path before git (`env git commit`, `/usr/bin/git commit`); `bash -c '…'` only by best-effort patterns, aliases not at all. |
 | `delegation` in `.baton.conf`            | No runtime effect: opencode has no `SessionStart` and does not read `.baton.conf`. Use `install.sh --delegation auto\|ask\|off` at install; it sets the rule in the installed skill, template and agent descriptions. Re-run to change it.                                      |

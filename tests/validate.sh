@@ -65,6 +65,13 @@ else
   bad "missing or empty opencode/guarded-commands"
 fi
 
+RM="$P/opencode/retaining-models"
+if [ -f "$RM" ]; then
+  grep -qvE '^[[:space:]]*(#|$)' "$RM" || bad "opencode/retaining-models has no model IDs"
+else
+  bad "missing opencode/retaining-models"
+fi
+
 ver="$(grep -m1 '"version"' "$P/.claude-plugin/plugin.json" | sed -E 's/.*"version"[^"]*"([^"]+)".*/\1/')"
 grep -q "badge/plugin-$ver-" "$R/README.md" || bad "README badge does not match plugin.json version $ver"
 grep -qE "^\[$ver\]: " "$R/CHANGELOG.md" || bad "CHANGELOG has no link reference for $ver"
