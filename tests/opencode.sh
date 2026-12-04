@@ -163,6 +163,37 @@ for evil in opencode.json skills/own.md agents.md commands/mine.md '/etc/hosts' 
   [ -s "$T/uerr" ] || bad "uninstall tampered ($evil): no message on stderr"
 done
 
+# A symlinked folder below the top-level one would redirect a deletion outside
+# the destination: --uninstall and --prune refuse the entry and delete nothing.
+for mode in uninstall prune; do
+  X="$T/ul-$mode"; O="$T/ul-out-$mode"; rm -rf "$X" "$O"; mkdir -p "$O"
+  inst --dest "$X" >/dev/null || bad "symlinked subfolder ($mode): first install failed"
+  echo keep > "$O/sentinel"; ln -s "$O" "$X/skills/baton-x"
+  echo skills/baton-x/sentinel >> "$X/baton/manifest"; before="$(snap "$X")"
+  if [ "$mode" = uninstall ]; then unin --dest "$X"; else inst --dest "$X" --prune >/dev/null; fi && bad "symlinked subfolder ($mode): must be refused"
+  [ "$(cat "$O/sentinel" 2>/dev/null)" = keep ] || bad "symlinked subfolder ($mode): the file outside the destination was deleted"
+  [ "$(snap "$X")" = "$before" ] || bad "symlinked subfolder ($mode): something was deleted"
+  errf="$T/uerr"; [ "$mode" = prune ] && errf="$T/err"
+  grep -q 'skills/baton-x/sentinel' "$errf" || bad "symlinked subfolder ($mode): stderr must name the entry"
+done
+
+# A symlinked top-level folder (dotfiles setups) still uninstalls normally.
+X="$T/ut"; O="$T/ut-real"; rm -rf "$X" "$O"; mkdir -p "$X" "$O"; ln -s "$O" "$X/skills"
+inst --dest "$X" >/dev/null || bad "symlinked top-level: install failed"
+echo keep > "$O/own.md"
+unin --dest "$X" || bad "symlinked top-level: uninstall failed: $(cat "$T/uerr")"
+[ -z "$(find "$O" -name 'baton-*')" ] || bad "symlinked top-level: baton skills were left"
+[ "$(cat "$O/own.md")" = keep ] || bad "symlinked top-level: a foreign file was deleted"
+
+# A link as the final entry is removed, never followed.
+X="$T/uf"; O="$T/uf-out"; rm -rf "$X" "$O"; mkdir -p "$O"
+inst --dest "$X" >/dev/null || bad "final symlink: install failed"
+echo keep > "$O/target"; ln -s "$O/target" "$X/skills/baton-lnk"
+echo skills/baton-lnk >> "$X/baton/manifest"
+unin --dest "$X" || bad "final symlink: uninstall failed: $(cat "$T/uerr")"
+[ ! -L "$X/skills/baton-lnk" ] || bad "final symlink: the link was not removed"
+[ "$(cat "$O/target")" = keep ] || bad "final symlink: the target was touched"
+
 # Flags that make no sense with --uninstall fail before anything is touched.
 V="$T/uv"; inst --dest "$V" >/dev/null || bad "uninstall flags: install failed"; before="$(snap "$V")"
 for combo in --force --prune "--model reader=acme/fast-1" "--delegation ask" --print-snippet; do

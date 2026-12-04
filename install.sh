@@ -95,6 +95,17 @@ check_entry() {
   esac
 }
 
+# Deleting follows directories, so a symlinked folder below the top-level one
+# would redirect a deletion outside DEST. The top-level folders may be links
+# (dotfiles setups) and the final file may be a link (it is removed, not followed).
+check_links() {
+  local rest="${1#*/}" cur="${1%%/*}" part
+  while [ "${rest#*/}" != "$rest" ]; do
+    part="${rest%%/*}"; rest="${rest#*/}"; cur="$cur/$part"
+    [ ! -L "$DEST/$cur" ] || die "manifest entry goes through a symlinked folder, refusing: $1 ($cur)"
+  done
+}
+
 # Remove the folders that became empty above a deleted entry, stopping at the
 # first one that still holds something.
 rmdir_up() {
@@ -118,6 +129,7 @@ if [ "$UNINSTALL" -eq 1 ]; then
   while IFS= read -r f; do
     [ -n "$f" ] || continue
     check_entry "$f"
+    check_links "$f"
   done < "$MAN"
   verb=""; [ "$DRY" -eq 1 ] && verb="dry run: "
   echo "${verb}uninstalling from $DEST"
@@ -364,6 +376,7 @@ if [ -f "$MAN" ]; then
     # --prune deletes what the manifest lists, so a tampered manifest must not
     # be able to point outside the folders baton generates.
     check_entry "$f"
+    check_links "$f"
     printf '%s\n' "$f" >> "$OLD"
   done < "$MAN"
 fi

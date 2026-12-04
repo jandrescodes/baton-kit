@@ -154,7 +154,10 @@ client uses to pick a subagent). The value is fixed until the next install.
    `--dry-run` writes nothing; `--prune` removes only manifest entries no
    longer generated. The manifest is untrusted input: an entry must be under
    `agents/`, `skills/baton-`, `commands/baton/` or `baton/`, else the install
-   stops (symlinked config folders are still fine). `--uninstall` checks every
+   stops (symlinked config folders are still fine), and so does an entry whose
+   path goes through a symlinked folder below the top-level one, because the
+   deletion would land outside the destination (a link as the final file is
+   removed, not followed). `--uninstall` checks every
    entry with the same rule before deleting anything, removes only the listed
    files, then the folders left empty, the manifest and `baton/`; it rejects
    `--force`, `--prune`, `--model`, `--delegation` and `--print-snippet`, and

@@ -43,6 +43,14 @@ Semantic versioning. The canonical version lives in
   non-interactive client may resolve an `ask` as allowed; only `deny` is
   enforced everywhere. Added a check that the permission config is live.
 
+### Fixed
+
+- `install.sh --uninstall` and `--prune` refuse a manifest entry whose path goes
+  through a symlinked folder below the top-level one (for example
+  `skills/baton-x` pointing outside the destination), which could delete files
+  elsewhere. Top-level config folders may still be links, and a link as the
+  final file is removed without following it.
+
 ## [0.4.0] - 2026-12-03
 
 ### Added
