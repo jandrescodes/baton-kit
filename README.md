@@ -70,7 +70,11 @@ It installs the three agents, the four skills (as `baton-workflow`, …), the
 to merge into `opencode.json` so the main session asks before commits too. It
 never edits your config and never overwrites a file it did not install (unless
 `--force`), and refuses a manifest that lists paths outside baton's folders. Re-run it to update; `--prune` removes files a newer version no
-longer ships. See [what differs](#opencode-differences).
+longer ships. `install.sh --uninstall` (with the same `--scope`/`--dest`; add
+`--dry-run` to preview) deletes only the files the manifest lists and the
+folders that end up empty, leaves your own files alone and refuses a bad
+manifest without deleting anything. Remove the permissions snippet and the
+`instructions` entry from `opencode.json` by hand. See [what differs](#opencode-differences).
 
 By default agents inherit the session model. `--model role=provider/model` pins
 one (the role is an agent name such as `reader`); roles you do not name keep

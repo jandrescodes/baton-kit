@@ -145,7 +145,11 @@ client uses to pick a subagent). The value is fixed until the next install.
    `--dry-run` writes nothing; `--prune` removes only manifest entries no
    longer generated. The manifest is untrusted input: an entry must be under
    `agents/`, `skills/baton-`, `commands/baton/` or `baton/`, else the install
-   stops (symlinked config folders are still fine). The installer prints a JSON `permissions` snippet (to
+   stops (symlinked config folders are still fine). `--uninstall` checks every
+   entry with the same rule before deleting anything, removes only the listed
+   files, then the folders left empty, the manifest and `baton/`; it rejects
+   `--force`, `--prune`, `--model`, `--delegation` and `--print-snippet`, and
+   leaves the `opencode.json` edits to the user. The installer prints a JSON `permissions` snippet (to
    cover the main `build` session) and never edits the user's `opencode.json`.
 8. **Model pins:** `install.sh --model role=provider/model` (repeatable) pins an
    agent. Roles are the agent file names in the source; the value is validated

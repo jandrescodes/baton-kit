@@ -13,13 +13,15 @@ DRY=0
 FORCE=0
 PRUNE=0
 SNIPPET=0
+UNINSTALL=0
+DELEG_SET=0
 DELEGATION=auto
 PINS=""
 
 usage() {
   cat <<USAGE
 Usage: install.sh [--scope global|project] [--dest DIR] [--src DIR]
-                  [--dry-run] [--force] [--prune] [--print-snippet]
+                  [--dry-run] [--force] [--prune] [--print-snippet] [--uninstall]
                   [--delegation auto|ask|off] [--model ROLE=PROVIDER/MODEL]...
 
   --scope   global (default): ~/.config/opencode; project: ./.opencode
@@ -35,6 +37,10 @@ Usage: install.sh [--scope global|project] [--dest DIR] [--src DIR]
             session model. A pin that disappears fails the agent: there is no
             fallback. Warns when the model is in opencode/retaining-models.
   --print-snippet  print only the JSON permissions to merge into opencode.json
+  --uninstall  remove what the manifest lists, then the folders left empty and
+            the manifest; files that are not in it stay. Honors --scope, --dest
+            and --dry-run; cannot be combined with --force, --prune, --model,
+            --delegation or --print-snippet. opencode.json is never edited.
 USAGE
 }
 
@@ -57,16 +63,45 @@ while [ $# -gt 0 ]; do
     --scope) [ $# -ge 2 ] || die "--scope needs a value"; SCOPE="$2"; shift 2 ;;
     --dest)  [ $# -ge 2 ] || die "--dest needs a value"; DEST="$2"; shift 2 ;;
     --src)   [ $# -ge 2 ] || die "--src needs a value"; SRC="$2"; shift 2 ;;
-    --delegation) [ $# -ge 2 ] || die "--delegation needs a value: auto|ask|off"; DELEGATION="$2"; shift 2 ;;
+    --delegation) [ $# -ge 2 ] || die "--delegation needs a value: auto|ask|off"; DELEGATION="$2"; DELEG_SET=1; shift 2 ;;
     --model) [ $# -ge 2 ] || die "--model needs a value: role=provider/model"; case "$2" in *$'\n'*) die "--model: invalid character in model (allowed: A-Z a-z 0-9 . _ : @ # / -)" ;; esac; PINS="$PINS$2"$'\n'; shift 2 ;;
     --dry-run) DRY=1; shift ;;
     --force) FORCE=1; shift ;;
     --prune) PRUNE=1; shift ;;
     --print-snippet) SNIPPET=1; shift ;;
+    --uninstall) UNINSTALL=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; die "unknown option: $1" ;;
   esac
 done
+
+if [ "$UNINSTALL" -eq 1 ]; then
+  bad=""
+  [ "$FORCE" -eq 0 ] || bad="$bad --force"
+  [ "$PRUNE" -eq 0 ] || bad="$bad --prune"
+  [ -z "$PINS" ] || bad="$bad --model"
+  [ "$DELEG_SET" -eq 0 ] || bad="$bad --delegation"
+  [ "$SNIPPET" -eq 0 ] || bad="$bad --print-snippet"
+  [ -z "$bad" ] || die "--uninstall cannot be combined with:$bad"
+fi
+
+# The manifest is untrusted input: prune and uninstall delete what it lists, so
+# an entry must not point outside the folders baton generates.
+check_entry() {
+  case "$1" in
+    /*|*..*) die "manifest lists an unsafe path: $1" ;;
+    agents/*|skills/baton-*|commands/baton/*|baton/*) ;;
+    *) die "manifest lists a path baton does not own: $1" ;;
+  esac
+}
+
+# Remove the folders that became empty above a deleted entry, stopping at the
+# first one that still holds something.
+rmdir_up() {
+  local d
+  d="$(dirname "$1")"
+  while [ "$d" != . ]; do rmdir "$DEST/$d" 2>/dev/null || break; d="$(dirname "$d")"; done
+}
 
 case "$DELEGATION" in auto|ask|off) ;; *) die "--delegation must be auto|ask|off, got: $DELEGATION" ;; esac
 
@@ -75,6 +110,36 @@ case "$SCOPE" in
   project) : "${DEST:=$PWD/.opencode}" ;;
   *) die "--scope must be global or project" ;;
 esac
+
+if [ "$UNINSTALL" -eq 1 ]; then
+  MAN="$DEST/baton/manifest"
+  if [ ! -f "$MAN" ]; then echo "nothing to uninstall: no manifest at $MAN"; exit 0; fi
+  # Every entry is checked before the first deletion.
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    check_entry "$f"
+  done < "$MAN"
+  verb=""; [ "$DRY" -eq 1 ] && verb="dry run: "
+  echo "${verb}uninstalling from $DEST"
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    # Directories are never removed here, only files and links, so a folder
+    # that holds someone else's files survives.
+    if [ -L "$DEST/$f" ] || [ -f "$DEST/$f" ]; then
+      printf '  %-9s %s\n' removed "$f"
+      if [ "$DRY" -eq 0 ]; then rm -f "$DEST/$f"; rmdir_up "$f"; fi
+    fi
+  done < "$MAN"
+  if [ "$DRY" -eq 0 ]; then
+    rm -f "$MAN"
+    rmdir_up baton/manifest
+    echo
+    echo "opencode.json was not edited. Remove by hand the permissions snippet you"
+    echo "merged and the \"instructions\" entry that points at baton's template."
+  fi
+  exit 0
+fi
+
 [ -d "$SRC/skills" ] || die "no skills folder in source: $SRC"
 
 # --model pins are checked before anything is staged or written. Roles are the
@@ -298,11 +363,7 @@ if [ -f "$MAN" ]; then
     [ -n "$f" ] || continue
     # --prune deletes what the manifest lists, so a tampered manifest must not
     # be able to point outside the folders baton generates.
-    case "$f" in
-      /*|*..*) die "manifest lists an unsafe path: $f" ;;
-      agents/*|skills/baton-*|commands/baton/*|baton/*) ;;
-      *) die "manifest lists a path baton does not own: $f" ;;
-    esac
+    check_entry "$f"
     printf '%s\n' "$f" >> "$OLD"
   done < "$MAN"
 fi
@@ -350,8 +411,7 @@ while IFS= read -r f; do
     printf '  %-9s %s\n' removed "$f"
     if [ "$DRY" -eq 0 ]; then
       rm -f "$DEST/$f"
-      d="$(dirname "$f")"
-      while [ "$d" != . ]; do rmdir "$DEST/$d" 2>/dev/null || break; d="$(dirname "$d")"; done
+      rmdir_up "$f"
     fi
   else
     printf '  %-9s %s\n' stale "$f (no longer generated; --prune removes it)"

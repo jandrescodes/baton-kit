@@ -128,6 +128,58 @@ for evil in opencode.json skills/own.md agents.md commands/mine.md '/etc/hosts' 
   done
 done
 
+# --uninstall: removes only what the manifest lists, validates every entry first.
+snap() { (cd "$1" && find . | LC_ALL=C sort && find . -type f | LC_ALL=C sort | xargs -r sha1sum); }
+unin() { bash "$R/install.sh" --uninstall "$@" >"$T/uout" 2>"$T/uerr"; }
+U="$T/u"
+inst --dest "$U" >/dev/null || bad "uninstall: first install failed"
+mkdir -p "$U/skills/mine" "$U/agents" "$U/commands/other"
+echo keep > "$U/skills/own.md"; echo keep > "$U/skills/mine/SKILL.md"
+echo keep > "$U/agents/foreign.md"; echo keep > "$U/commands/other/x.md"; echo keep > "$U/opencode.json"
+mkdir -p "$T/ufx"; for k in skills/own.md skills/mine/SKILL.md agents/foreign.md commands/other/x.md opencode.json; do mkdir -p "$T/ufx/$(dirname "$k")"; echo keep > "$T/ufx/$k"; done
+before="$(snap "$U")"
+unin --dest "$U" --dry-run || bad "uninstall: --dry-run failed: $(cat "$T/uerr")"
+[ "$(snap "$U")" = "$before" ] || bad "uninstall: --dry-run changed the tree"
+grep -q 'skills/baton-' "$T/uout" || bad "uninstall: --dry-run did not list what it would remove"
+unin --dest "$U" || bad "uninstall: failed: $(cat "$T/uerr")"
+[ "$(snap "$U")" = "$(snap "$T/ufx")" ] || bad "uninstall: tree is not just the foreign files: $(snap "$U" | tr '\n' ' ')"
+[ -z "$(find "$U" -mindepth 1 -type d -empty)" ] || bad "uninstall: empty folders were left"
+grep -q 'opencode.json' "$T/uout" && grep -q 'instructions' "$T/uout" || bad "uninstall: missing the opencode.json reminder"
+before="$(snap "$U")"
+unin --dest "$U" || bad "uninstall: second run must exit 0"
+[ "$(snap "$U")" = "$before" ] || bad "uninstall: second run changed the tree"
+grep -q 'nothing to uninstall' "$T/uout" || bad "uninstall: second run must say there is nothing to uninstall"
+unin --dest "$T/never-installed" && [ ! -e "$T/never-installed" ] || bad "uninstall: a destination without manifest must be a no-op"
+
+# A tampered manifest refuses the uninstall and deletes nothing.
+for evil in opencode.json skills/own.md agents.md commands/mine.md '/etc/hosts' 'agents/../opencode.json'; do
+  X="$T/ux"; rm -rf "$X"
+  inst --dest "$X" >/dev/null || bad "uninstall tampered: first install failed"
+  echo keep > "$X/opencode.json"; echo keep > "$X/skills/own.md"; echo keep > "$X/agents.md"
+  mkdir -p "$X/commands"; echo keep > "$X/commands/mine.md"
+  echo "$evil" >> "$X/baton/manifest"; before="$(snap "$X")"
+  unin --dest "$X" && bad "uninstall tampered ($evil): must be refused"
+  [ "$(snap "$X")" = "$before" ] || bad "uninstall tampered ($evil): something was deleted"
+  [ -s "$T/uerr" ] || bad "uninstall tampered ($evil): no message on stderr"
+done
+
+# Flags that make no sense with --uninstall fail before anything is touched.
+V="$T/uv"; inst --dest "$V" >/dev/null || bad "uninstall flags: install failed"; before="$(snap "$V")"
+for combo in --force --prune "--model reader=acme/fast-1" "--delegation ask" --print-snippet; do
+  # shellcheck disable=SC2086 # the combo is split into flag and value on purpose
+  unin --dest "$V" $combo; rc=$?
+  [ "$rc" -eq 1 ] || bad "uninstall + $combo: must exit 1, got $rc"
+  grep -q -e "${combo%% *}" "$T/uerr" || bad "uninstall + $combo: stderr must name the flag"
+  [ "$(snap "$V")" = "$before" ] || bad "uninstall + $combo: touched the tree"
+done
+
+# --scope project resolves to ./.opencode and leaves the global scope alone.
+S="$T/proj"; mkdir -p "$S" "$T/home"
+(cd "$S" && HOME="$T/home" bash "$R/install.sh" --src "$SRC_OVERRIDE" --scope project >/dev/null 2>&1) || bad "uninstall scope: project install failed"
+[ -s "$S/.opencode/baton/manifest" ] || bad "uninstall scope: project install wrote no manifest"
+(cd "$S" && HOME="$T/home" bash "$R/install.sh" --uninstall --scope project >/dev/null 2>&1) || bad "uninstall scope: project uninstall failed"
+[ -z "$(find "$S/.opencode" -type f 2>/dev/null)" ] || bad "uninstall scope: project files left"
+
 # --delegation: fixed at install time, validated before anything is written.
 dd() { bash "$R/install.sh" --src "$SRC_OVERRIDE" --dest "$1" --delegation "$2" >/dev/null 2>"$T/err"; }
 descof() { grep -m1 '^description:' "$1/agents/$2.md"; }

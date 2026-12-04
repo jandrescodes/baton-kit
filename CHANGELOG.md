@@ -9,6 +9,11 @@ Semantic versioning. The canonical version lives in
 
 ### Added
 
+- `install.sh --uninstall` for opencode: removes only the files the manifest
+  lists (all entries validated first), then the folders left empty and the
+  manifest. Honors `--scope`, `--dest` and `--dry-run`; a missing manifest is a
+  no-op; combining it with `--force`, `--prune`, `--model`, `--delegation` or
+  `--print-snippet` is an error. It reminds you to clean `opencode.json` by hand.
 - `shellcheck` lint step in CI (default severity) over `install.sh`, the tests
   and the hooks; the shell code now passes it, with targeted disables where a
   finding is intended.
