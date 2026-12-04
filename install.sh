@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2016 # single quotes hold literal backticks and ${...} text to match or emit
 # Install baton into opencode. Builds the opencode files from plugins/baton/ in
 # a staging folder, then copies them to the destination. Claude Code files are
 # never touched; nothing generated is kept in the repo.
@@ -68,6 +69,7 @@ esac
 GUARD="$SRC/opencode/guarded-commands"
 [ -s "$GUARD" ] || die "missing or empty $GUARD"
 guards="$(grep -vE '^[[:space:]]*(#|$)' "$GUARD")"
+# shellcheck disable=SC1003 # the backslash in the pattern is a literal character to reject
 case "$guards" in *'"'*|*'\'*) die "guarded-commands: quotes and backslashes are not supported" ;; esac
 
 snippet() {
@@ -168,7 +170,7 @@ for f in "$SRC"/agents/*.md; do
   if [ -n "$tools" ]; then
     for t in $(printf '%s' "$tools" | tr ',' ' '); do
       case "$t" in
-        Read) a=read ;; Grep) a=grep ;; Glob) a=glob ;;
+        Read) a="read" ;; Grep) a="grep" ;; Glob) a="glob" ;;
         WebFetch) a=webfetch ;; WebSearch) a=websearch ;;
         Bash) a=shell ;; Edit|Write) a=edit ;;
         *) die "agent $id: tool '$t' has no opencode equivalent" ;;

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2015 # "A && ok || bad" is intended: ok never fails
 # Behavior tests for the plugin hooks. Pure bash, runs offline.
 # Transcript fixtures mirror the real Claude Code format: one JSON object per
 # line, tool calls as {"type":"tool_use","id":...,"name":...} with a timestamp,

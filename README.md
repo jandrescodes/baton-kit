@@ -233,6 +233,7 @@ change run:
 
 ```bash
 claude plugin validate ./plugins/baton --strict
+shellcheck install.sh tests/*.sh plugins/baton/hooks/*.sh
 bash tests/validate.sh   # also checks version, badge and changelog agree
 bash tests/hooks.sh
 bash tests/opencode.sh

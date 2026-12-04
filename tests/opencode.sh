@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2015 # "A && B || bad" is intended: bad runs on either failure
+# shellcheck disable=SC2016 # single quotes hold literal backticks and ${...} text to match
 # Checks the opencode installer's output. Pure bash, runs in a temp folder.
 set -u
 R="$(cd "$(dirname "$0")/.." && pwd)"; P="$R/plugins/baton"

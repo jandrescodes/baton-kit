@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # SessionStart: short reminder injected as context.
 set -u
+# shellcheck disable=SC1091 # lib.sh is linted as its own file
 . "$(dirname "$0")/lib.sh"
 cat >/dev/null
 cmd="$(wf_conf verify_command)"

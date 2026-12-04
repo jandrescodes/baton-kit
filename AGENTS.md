@@ -65,16 +65,20 @@ framework names as examples of an idea, never as requirements (principle 1).
 
 ## Verification
 
-All four must pass before any change is considered done:
+All five must pass before any change is considered done:
 
 ```
 claude plugin validate ./plugins/baton --strict
+shellcheck install.sh tests/*.sh plugins/baton/hooks/*.sh   # default severity, no -S
 bash tests/validate.sh   # structure, versions, skill area files, hook scripts
 bash tests/hooks.sh      # hook behavior against transcript fixtures
 bash tests/opencode.sh   # install.sh output: agents, skills, command, manifest
 ```
 
-CI runs the three scripts (the Claude CLI is not available there). A hook or
+CI runs shellcheck and the three scripts (the Claude CLI is not available there).
+shellcheck is a dev-only tool, so principle 7 is unaffected. Prefer a targeted
+`# shellcheck disable=SCnnnn` with a one-line reason over rewriting tested code.
+The scripts are tested only on Linux (no macOS runner). A hook or
 installer test must be mutation-checked: break the rule on purpose and confirm
 it fails. `tests/opencode.sh` reads `BATON_TEST_SRC` to run against a mutated
 copy of `plugins/baton/`.

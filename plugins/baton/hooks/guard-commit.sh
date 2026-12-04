@@ -7,6 +7,7 @@
 # resolve to commit/push (read from git config) and for `-c alias.*` overrides.
 # Permission rules in settings still apply on top of it.
 set -u
+# shellcheck disable=SC1091 # lib.sh is linted as its own file
 . "$(dirname "$0")/lib.sh"
 
 input="$(cat)"

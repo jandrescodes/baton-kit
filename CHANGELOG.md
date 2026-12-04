@@ -7,6 +7,12 @@ Semantic versioning. The canonical version lives in
 
 ## [Unreleased]
 
+### Added
+
+- `shellcheck` lint step in CI (default severity) over `install.sh`, the tests
+  and the hooks; the shell code now passes it, with targeted disables where a
+  finding is intended.
+
 ## [0.4.0] - 2026-12-03
 
 ### Added

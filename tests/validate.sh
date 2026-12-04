@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2016,SC2013 # literal ${...} patterns; the greped names contain no spaces
 # Structural checks that need no network and no Claude CLI.
 set -u
 R="$(cd "$(dirname "$0")/.." && pwd)"; P="$R/plugins/baton"
@@ -7,7 +8,7 @@ bad() { echo "FAIL: $1"; fail=1; }
 fm() { sed -n '/^---$/,/^---$/p' "$1" | sed '1d;$d' | grep -E "^$2:" | head -1 | cut -d: -f2- | sed 's/^[[:space:]]*//'; }
 
 for j in "$R/.claude-plugin/marketplace.json" "$P/.claude-plugin/plugin.json" "$P/hooks/hooks.json"; do
-  python3 -m json.tool "$j" >/dev/null 2>&1 || bad "invalid JSON: ${j#$R/}"
+  python3 -m json.tool "$j" >/dev/null 2>&1 || bad "invalid JSON: ${j#"$R"/}"
 done
 
 bash "$R/install.sh" --print-snippet | python3 -m json.tool >/dev/null 2>&1 || bad "install.sh --print-snippet: invalid JSON"
@@ -41,7 +42,7 @@ for f in "$P"/skills/*/*.md; do
       *) sk="$here"; nm="${ref#\`}"; nm="${nm%\`}" ;;
     esac
     case "$nm" in AGENTS.md|CLAUDE.md|README.md|CHANGELOG.md) continue ;; esac
-    [ -f "$P/skills/$sk/$nm" ] || bad "${f#$R/}: reference to missing $sk/$nm"
+    [ -f "$P/skills/$sk/$nm" ] || bad "${f#"$R"/}: reference to missing $sk/$nm"
   done < <(grep -oE "(\`[a-z-]+\`'s )?\`[A-Za-z-]+\.md\`" "$f" | sort -u)
 done
 
@@ -73,7 +74,7 @@ grep -qE "^\[Unreleased\]: .*/compare/$ver\.\.\.HEAD\$" "$R/CHANGELOG.md" || bad
 for cmd in $(grep -o 'hooks/[A-Za-z0-9._-]*\.sh' "$P/hooks/hooks.json" | sort -u); do
   [ -x "$P/$cmd" ] || bad "hook script missing or not executable: $cmd"
 done
-for sh in "$P"/hooks/*.sh "$R"/tests/*.sh; do bash -n "$sh" || bad "syntax: ${sh#$R/}"; done
+for sh in "$P"/hooks/*.sh "$R"/tests/*.sh; do bash -n "$sh" || bad "syntax: ${sh#"$R"/}"; done
 
 [ "$fail" -eq 0 ] && echo "validate: ok"
 exit "$fail"

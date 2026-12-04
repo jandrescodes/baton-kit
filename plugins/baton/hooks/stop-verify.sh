@@ -7,6 +7,7 @@
 # subagent transcripts next to it (<session>/subagents/*.jsonl), ordered by
 # the timestamp each tool call carries.
 set -u
+# shellcheck disable=SC1091 # lib.sh is linted as its own file
 . "$(dirname "$0")/lib.sh"
 
 input="$(cat)"
@@ -52,5 +53,6 @@ state="${TMPDIR:-/tmp}/baton-kit-stop-${session:-unknown}"
 [ "$(cat "$state" 2>/dev/null)" = "$last_edit" ] && exit 0
 printf '%s' "$last_edit" > "$state"
 
+# shellcheck disable=SC2016 # backticks are literal text in the JSON reason
 printf '{"decision":"block","reason":"baton: files were edited but `%s` has not run since. Run it and report the result, or say why it cannot run."}\n' "$cmd"
 exit 0
