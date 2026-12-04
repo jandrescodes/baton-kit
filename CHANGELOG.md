@@ -7,6 +7,8 @@ Semantic versioning. The canonical version lives in
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-04
+
 ### Added
 
 - `tests/validate.sh` fails when a skill folder holds an area `.md` file that
@@ -190,7 +192,8 @@ plugin (`baton`) in its own marketplace (`baton-kit`).
 - The `workflow` skill is not guaranteed to activate on its own for small tasks;
   name the agents or invoke the skill to force the method.
 
-[Unreleased]: https://github.com/jandrescodes/baton-kit/compare/0.4.0...HEAD
+[Unreleased]: https://github.com/jandrescodes/baton-kit/compare/0.5.0...HEAD
+[0.5.0]: https://github.com/jandrescodes/baton-kit/compare/0.4.0...0.5.0
 [0.4.0]: https://github.com/jandrescodes/baton-kit/compare/0.3.0...0.4.0
 [0.3.0]: https://github.com/jandrescodes/baton-kit/compare/0.2.0...0.3.0
 [0.2.0]: https://github.com/jandrescodes/baton-kit/compare/0.1.0...0.2.0
