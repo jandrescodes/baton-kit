@@ -99,6 +99,17 @@ Consequences of the first spike:
   background subagent. `opencode run` cannot ask, so this needs a manual check
   in the TUI.
 
+## Delegation mode
+
+The routing rule and its thresholds live once in the `workflow` skill and are
+copied verbatim into the team template and the `SessionStart` reminder; the
+contract is client-agnostic. Adapters differ. Claude Code reads `delegation`
+from `.baton.conf` at each session start. opencode has neither a session hook
+nor a runtime `.baton.conf`, so `install.sh --delegation auto|ask|off` rewrites
+the mode paragraph of the installed `workflow` skill and the template, and for
+`ask` and `off` appends a sentence to each agent description (which is what the
+client uses to pick a subagent). The value is fixed until the next install.
+
 ## Design
 
 1. **Generate, do not duplicate.** `install.sh` builds the opencode files in a

@@ -13,11 +13,13 @@ DRY=0
 FORCE=0
 PRUNE=0
 SNIPPET=0
+DELEGATION=auto
 
 usage() {
   cat <<USAGE
 Usage: install.sh [--scope global|project] [--dest DIR] [--src DIR]
                   [--dry-run] [--force] [--prune] [--print-snippet]
+                  [--delegation auto|ask|off]
 
   --scope   global (default): ~/.config/opencode; project: ./.opencode
   --dest    install into DIR instead (overrides --scope)
@@ -25,6 +27,8 @@ Usage: install.sh [--scope global|project] [--dest DIR] [--src DIR]
   --dry-run list what would be installed and write nothing
   --force   overwrite files at the destination that baton did not install
   --prune   remove files baton installed earlier that are no longer generated
+  --delegation  auto (default), ask or off: how the agents are used, fixed at
+                install time because opencode reads no .baton.conf
   --print-snippet  print only the JSON permissions to merge into opencode.json
 USAGE
 }
@@ -48,6 +52,7 @@ while [ $# -gt 0 ]; do
     --scope) [ $# -ge 2 ] || die "--scope needs a value"; SCOPE="$2"; shift 2 ;;
     --dest)  [ $# -ge 2 ] || die "--dest needs a value"; DEST="$2"; shift 2 ;;
     --src)   [ $# -ge 2 ] || die "--src needs a value"; SRC="$2"; shift 2 ;;
+    --delegation) [ $# -ge 2 ] || die "--delegation needs a value: auto|ask|off"; DELEGATION="$2"; shift 2 ;;
     --dry-run) DRY=1; shift ;;
     --force) FORCE=1; shift ;;
     --prune) PRUNE=1; shift ;;
@@ -56,6 +61,8 @@ while [ $# -gt 0 ]; do
     *) usage >&2; die "unknown option: $1" ;;
   esac
 done
+
+case "$DELEGATION" in auto|ask|off) ;; *) die "--delegation must be auto|ask|off, got: $DELEGATION" ;; esac
 
 case "$SCOPE" in
   global) : "${DEST:=$HOME/.config/opencode}" ;;
@@ -107,6 +114,16 @@ for id in $ids; do
   grep -qx "name: baton-$id" "$out/SKILL.md" || die "skill $id: frontmatter name not rewritten"
 done
 
+# What the delegation mode says in opencode, where it is fixed at install time.
+case "$DELEGATION" in
+  auto) mode_text='Delegation is set to auto: delegate by the rule above without being asked.'
+        agent_note='' ;;
+  ask)  mode_text='Delegation is set to ask: propose the agent that fits and wait for a yes before delegating.'
+        agent_note=' Delegation is set to ask, so propose this agent and wait for a yes before using it.' ;;
+  off)  mode_text='Delegation is set to off: never delegate unless the user names an agent.'
+        agent_note=' Delegation is set to off, so use this agent only when the user names it.' ;;
+esac
+
 # Claude-only wording in the workflow skill: the command name, the Stop hook
 # (opencode has no blocking stop hook) and the opusplan model setting.
 wf="$STAGE/skills/baton-workflow/SKILL.md"
@@ -115,6 +132,7 @@ if [ -f "$wf" ]; then
 the verify command so the `Stop` hook can enforce step 4.' '`/baton/init` once: it finds
 the verify command that step 4 uses. opencode has no blocking stop hook, so
 nothing enforces step 4 automatically: check it yourself before reporting.'
+  rewrite "$wf" 'Delegation mode: the `delegation` key in `.baton.conf` sets how the rule applies and the session reminder states it. `auto` (default) delegates by the rule, `ask` proposes the agent and waits for a yes, `off` never delegates unless the user names an agent.' "$mode_text"
   rewrite "$wf" '- To run the _main_ session on a strong model while planning, the user can set
   `/model opusplan` (strong model in plan mode, balanced one when executing).
   This skill does not change the session model.
@@ -126,6 +144,7 @@ fi
 if [ -f "$SRC/templates/CLAUDE.md" ]; then
   mkdir -p "$STAGE/baton/templates"
   cp "$SRC/templates/CLAUDE.md" "$STAGE/baton/templates/CLAUDE.md"
+  rewrite "$STAGE/baton/templates/CLAUDE.md" '- Mode: the `delegation` key in `.baton.conf` (`auto` default, `ask`, `off`) sets how strictly this applies; the session reminder states it.' "- Mode: $mode_text"
 fi
 case "$DEST" in
   "$PWD"/*) tpl="${DEST#"$PWD"/}/baton/templates/CLAUDE.md" ;;
@@ -148,7 +167,14 @@ one and tell the user about the rest. opencode does not enforce it
 automatically; the implementer and the workflow skill use it as the check.'
     rewrite "$out" 'verify_command=<command>
 commit_guard=ask
+delegation=auto
+```
+
+`delegation` is `auto` (delegate to the agents by the `workflow` thresholds),
+`ask` (propose the agent and wait for a yes) or `off` (never delegate unless the
+user names an agent). Write `auto` unless the user asks for another mode.
 ' 'verify_command=<command>
+```
 '
   fi
 done
@@ -186,7 +212,7 @@ for f in "$SRC"/agents/*.md; do
   mkdir -p "$STAGE/agents"
   {
     echo "---"
-    echo "$desc"
+    echo "$desc$agent_note"
     echo "mode: subagent"
     echo "permissions:"
     # A tool list is an allowlist in Claude Code: everything not named is off,

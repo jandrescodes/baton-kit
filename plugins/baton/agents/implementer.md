@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: Implements one well-defined task from an existing plan or spec, then verifies it. Use after the plan is approved. Does exactly the task given, no extras.
+description: Implements one well-defined task from an approved plan or spec, then verifies it. Does exactly the task given, no extras. Use proactively for one approved, well-defined task, only after the plan is approved.
 model: sonnet
 color: green
 ---

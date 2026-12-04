@@ -12,6 +12,17 @@ Semantic versioning. The canonical version lives in
 - `shellcheck` lint step in CI (default severity) over `install.sh`, the tests
   and the hooks; the shell code now passes it, with targeted disables where a
   finding is intended.
+- Automatic delegation: the `workflow` skill defines one routing rule with
+  concrete thresholds, repeated in the team template and the `SessionStart`
+  reminder, and the agent descriptions say when to use each one proactively.
+- `delegation=auto|ask|off` in `.baton.conf` (default `auto`; unknown values
+  count as `auto`), shown in the `SessionStart` reminder and in `/baton:init`.
+- `install.sh --delegation auto|ask|off` for opencode, where the mode is fixed
+  at install time.
+
+### Changed
+
+- Agent descriptions reworded to state when to use each agent proactively.
 
 ## [0.4.0] - 2026-12-03
 

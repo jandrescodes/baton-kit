@@ -7,3 +7,8 @@ verify_command=./vendor/bin/phpunit
 
 # `ask` (default): git commit/push need explicit confirmation. `off`: disabled.
 commit_guard=ask
+
+# `auto` (default): delegate to the baton agents by the workflow thresholds.
+# `ask`: propose the agent and wait for a yes. `off`: never delegate unless the
+# user names an agent. Unknown values count as `auto`.
+delegation=auto

@@ -42,7 +42,12 @@ several required commands, pick the main one and tell the user about the rest.
 ```text
 verify_command=<command>
 commit_guard=ask
+delegation=auto
 ```
+
+`delegation` is `auto` (delegate to the agents by the `workflow` thresholds),
+`ask` (propose the agent and wait for a yes) or `off` (never delegate unless the
+user names an agent). Write `auto` unless the user asks for another mode.
 
 This file holds no secrets and is meant to be committed so the whole team shares it.
 

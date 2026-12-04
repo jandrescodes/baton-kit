@@ -11,12 +11,19 @@ brief must be self-contained (goal, relevant paths, constraints, expected output
 
 ## Routing
 
-| Work                                                       | Delegate to   | Model    | Notes                                                                            |
-| ---------------------------------------------------------- | ------------- | -------- | -------------------------------------------------------------------------------- |
-| Find files, read code/docs, "where is X / how does Y work" | `reader`      | fast     | Worth it for open-ended searches or 4+ files. A single known file: just read it. |
-| Plan, spec, design choice, task breakdown                  | `planner`     | strong   | Returns one recommendation and tasks with a verifiable "done when". Never edits. |
-| Implement one approved task                                | `implementer` | balanced | Exactly one task per call. It runs the verification and reports.                 |
-| Trivial edit, quick question, tiny fix                     | nobody        | session  | Delegation costs more than it saves.                                             |
+Routing rule (delegate on your own judgment, without being asked):
+
+a plan, a decision with trade-offs, a change touching more than 3 files or more than one design decision -> `planner`; one approved, well-defined task -> `implementer`; a lookup or read spanning more than a few files -> `reader`; trivial questions, one-line edits and analysis of one file stay in the main session. After a plan, wait for approval before `implementer`.
+
+| Agent         | Model    | Notes                                                                                |
+| ------------- | -------- | ------------------------------------------------------------------------------------ |
+| `reader`      | fast     | Searches and reads; returns `path:line` evidence. A single known file: just read it. |
+| `planner`     | strong   | Returns one recommendation and tasks with a verifiable "done when". Never edits.     |
+| `implementer` | balanced | Exactly one task per call. It runs the verification and reports.                     |
+
+Delegation mode: the `delegation` key in `.baton.conf` sets how the rule applies and the session reminder states it. `auto` (default) delegates by the rule, `ask` proposes the agent and waits for a yes, `off` never delegates unless the user names an agent.
+
+The user can always override: "do it yourself, no agents" disables delegation for that task; naming an agent forces it. Delegating is your judgment and no hook enforces it, so these overrides are the user's control.
 
 ## Sequence for a non-trivial change
 

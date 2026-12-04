@@ -18,8 +18,9 @@
 
 ### Delegation
 
-- Use the `baton` plugin: `reader` for lookups, `planner` for plans,
-  `implementer` for approved tasks. Do trivial edits directly.
+- Routing rule: a plan, a decision with trade-offs, a change touching more than 3 files or more than one design decision -> `planner`; one approved, well-defined task -> `implementer`; a lookup or read spanning more than a few files -> `reader`; trivial questions, one-line edits and analysis of one file stay in the main session. After a plan, wait for approval before `implementer`.
+- Mode: the `delegation` key in `.baton.conf` (`auto` default, `ask`, `off`) sets how strictly this applies; the session reminder states it.
+- The user can override: "do it yourself, no agents" disables delegation; naming an agent forces it.
 
 ### Git and releases
 

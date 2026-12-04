@@ -40,6 +40,7 @@ for a in "$SRC_OVERRIDE"/agents/*.md; do
   fmof "$f" | grep -qE '^(name|tools|model|skills|color):' && bad "agent $id: frontmatter keeps a Claude-only field"
   fmof "$f" | grep -qx 'mode: subagent' || bad "agent $id: missing mode: subagent"
   [ "$(fmof "$f" | grep '^description:')" = "$(fmof "$a" | grep '^description:')" ] || bad "agent $id: description changed"
+  fmof "$a" | grep -q '^description:.*Use proactively' || bad "agent $id: source description lacks the proactive trigger"
   n="$(bodyof "$a" | wc -l)"
   [ "$(bodyof "$f" | head -n "$n")" = "$(bodyof "$a")" ] || bad "agent $id: body changed"
 done
@@ -65,7 +66,7 @@ while IFS= read -r g; do
 done < <(grep -vE '^[[:space:]]*(#|$)' "$SRC_OVERRIDE/opencode/guarded-commands")
 
 # Claude-only wording must not survive anywhere in the output.
-if grep -rnE 'CLAUDE_PLUGIN_ROOT|CLAUDE_SKILL_DIR|/baton:init|opusplan|`Stop` hook|^argument-hint:|commit_guard' "$T/out" >"$T/leak"; then
+if grep -rnE 'CLAUDE_PLUGIN_ROOT|CLAUDE_SKILL_DIR|/baton:init|opusplan|`Stop` hook|^argument-hint:|commit_guard|delegation=|`delegation` key' "$T/out" >"$T/leak"; then
   bad "Claude-only text left in the output: $(head -3 "$T/leak" | tr '\n' ' ')"
 fi
 grep -q '/baton/init' "$T/out/skills/baton-workflow/SKILL.md" || bad "workflow: /baton/init not referenced"
@@ -125,6 +126,36 @@ for evil in opencode.json skills/own.md agents.md commands/mine.md '/etc/hosts' 
   for k in opencode.json skills/own.md agents.md commands/mine.md; do
     [ -f "$X/$k" ] || bad "tampered manifest ($evil): $k was deleted"
   done
+done
+
+# --delegation: fixed at install time, validated before anything is written.
+dd() { bash "$R/install.sh" --src "$SRC_OVERRIDE" --dest "$1" --delegation "$2" >/dev/null 2>"$T/err"; }
+descof() { grep -m1 '^description:' "$1/agents/$2.md"; }
+for m in auto ask off; do dd "$T/d-$m" "$m" || bad "delegation $m: install failed"; done
+dd "$T/d-default" auto
+for id in reader planner implementer; do
+  [ "$(descof "$T/d-default" $id)" = "$(descof "$T/out" $id)" ] || bad "delegation: default is not auto ($id)"
+  [ "$(descof "$T/d-auto" $id)" = "$(grep -m1 '^description:' "$SRC_OVERRIDE/agents/$id.md")" ] || bad "delegation auto: $id description must equal the source"
+  descof "$T/d-ask" $id | grep -q 'Delegation is set to ask, so propose this agent and wait for a yes' || bad "delegation ask: $id description lacks the ask note"
+  descof "$T/d-off" $id | grep -q 'Delegation is set to off, so use this agent only when the user names it' || bad "delegation off: $id description lacks the off note"
+done
+for f in skills/baton-workflow/SKILL.md baton/templates/CLAUDE.md; do
+  grep -q 'Delegation is set to auto: delegate by the rule above' "$T/d-auto/$f" || bad "delegation auto: $f lacks the auto text"
+  grep -q 'Delegation is set to ask: propose the agent' "$T/d-ask/$f" || bad "delegation ask: $f lacks the ask text"
+  grep -q 'Delegation is set to off: never delegate' "$T/d-off/$f" || bad "delegation off: $f lacks the off text"
+  [ "$(cat "$T/d-auto/$f")" != "$(cat "$T/d-ask/$f")" ] && [ "$(cat "$T/d-ask/$f")" != "$(cat "$T/d-off/$f")" ] || bad "delegation: $f is the same in two modes"
+  grep -q 'more than 3 files' "$T/d-off/$f" || bad "delegation off: $f lost the routing rule"
+done
+grep -rqE 'delegation=' "$T/d-ask" && bad "delegation: init command still lists the .baton.conf key"
+grep -rnE '^  - (action|resource|effect): [^"a-z]' "$T/d-ask/agents" "$T/d-off/agents" >/dev/null && bad "delegation: unquoted YAML scalar"
+rm -rf "$T/d-bad"
+for v in banana ""; do
+  rm -rf "$T/d-bad"
+  if [ -n "$v" ]; then args=(--delegation "$v"); else args=(--delegation); fi
+  bash "$R/install.sh" --src "$SRC_OVERRIDE" --dest "$T/d-bad" "${args[@]}" >/dev/null 2>"$T/err"; rc=$?
+  [ "$rc" -ne 0 ] || bad "delegation: invalid/missing value (${v:-none}) must fail"
+  grep -q -e '--delegation' "$T/err" && grep -q 'auto|ask|off' "$T/err" || bad "delegation: error for (${v:-none}) must name the flag and auto|ask|off"
+  [ ! -e "$T/d-bad" ] || bad "delegation: invalid/missing value (${v:-none}) wrote files"
 done
 
 bash "$R/install.sh" --bogus >/dev/null 2>&1 && bad "unknown option must fail"

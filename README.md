@@ -61,6 +61,7 @@ git clone https://github.com/jandrescodes/baton-kit && cd baton-kit
 bash install.sh --dry-run          # see what would be installed
 bash install.sh                    # global: ~/.config/opencode
 bash install.sh --scope project    # or into ./.opencode
+bash install.sh --delegation ask   # auto (default), ask or off, fixed at install
 ```
 
 It installs the three agents, the four skills (as `baton-workflow`, …), the
@@ -148,7 +149,7 @@ without approval, update docs and version references before reporting, check ver
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `PreToolUse` (Bash) | `git commit` and `git push` ask for your explicit confirmation. It asks rather than blocks, so commit skills keep working.                                                           |
 | `Stop`              | If files were edited (by the session or by a subagent) and your verify command hasn't run since, blocks once and asks for it. Writing `.baton.conf` itself doesn't count as an edit. |
-| `SessionStart`      | Injects a two-line reminder of the method and the project's verify command.                                                                                                          |
+| `SessionStart`      | Injects a short reminder of the method, the delegation mode with the routing rule, and the project's verify command.                                                                 |
 
 ## Configure per project
 
@@ -164,14 +165,40 @@ By hand, create `.baton.conf` at the project root (template:
 ```text
 verify_command=npm test
 commit_guard=ask
+delegation=auto
 ```
 
-| Key              | Default  | Meaning                                                                                                                                           |
-| ---------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `verify_command` | _(none)_ | Command that proves a change works. It must appear verbatim in the Bash call for the `Stop` hook to count it. Without it, that hook does nothing. |
-| `commit_guard`   | `ask`    | `ask` requires confirmation for `git commit`/`git push`; `off` disables the guard.                                                                |
+| Key              | Default  | Meaning                                                                                                                                                                           |
+| ---------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `verify_command` | _(none)_ | Command that proves a change works. It must appear verbatim in the Bash call for the `Stop` hook to count it. Without it, that hook does nothing.                                 |
+| `commit_guard`   | `ask`    | `ask` requires confirmation for `git commit`/`git push`; `off` disables the guard.                                                                                                |
+| `delegation`     | `auto`   | `auto` delegates to the agents by the routing rule, `ask` proposes the agent and waits for a yes, `off` never delegates unless you name an agent. Unknown values count as `auto`. |
 
 The file is parsed as `KEY=VALUE` lines and never executed.
+
+## Delegation
+
+Delegation is automatic by default: the `SessionStart` reminder and the
+`workflow` skill carry one routing rule, and the model hands work to the agents
+without you naming them.
+
+- a plan, a decision with trade-offs, a change touching more than 3 files or
+  more than one design decision -> `planner`
+- one approved, well-defined task -> `implementer` (after a plan, it waits for
+  your approval)
+- a lookup or read spanning more than a few files -> `reader`
+- trivial questions, one-line edits and analysis of one file stay in the main session
+
+To force or skip it for a task, say so: naming an agent ("use the planner")
+forces it; "do it yourself, no agents" disables it. To change the default for the
+whole project, set `delegation=ask` (propose the agent and wait for a yes) or
+`delegation=off` (never, unless you name an agent) in `.baton.conf`.
+
+The limit is honest: whether to delegate is the model's judgment, and a hook
+cannot enforce it, so the manual overrides exist. The rule lives in shared files
+(`workflow` skill, team `CLAUDE.md` template, agent descriptions) and does not
+depend on the client; each client's adapter (Claude Code hooks, `install.sh` for
+opencode) differs in how it applies the mode.
 
 ## Planning on a strong model
 
@@ -216,6 +243,7 @@ model. To run the _main_ session on a strong model only while planning, use
 | Agents pinned to `opus`/`sonnet`/`haiku` | No model aliases: agents inherit the session model. Pin one with `model: provider/model` in the installed agent file.                                                                                                                                                           |
 | `Stop` hook blocks "done" until verified | No stop hook. Verification is advisory: the `implementer` prompt and the `workflow` skill ask for it, nothing enforces it.                                                                                                                                                      |
 | Commit guard hook                        | `ask` rules for `git commit`/`git push` (patterns in `plugins/baton/opencode/guarded-commands`). Covers `git -C`, chained commands, and a wrapper or path before git (`env git commit`, `/usr/bin/git commit`); `bash -c '…'` only by best-effort patterns, aliases not at all. |
+| `delegation` in `.baton.conf`            | No runtime effect: opencode has no `SessionStart` and does not read `.baton.conf`. Use `install.sh --delegation auto\|ask\|off` at install; it sets the rule in the installed skill, template and agent descriptions. Re-run to change it.                                      |
 | `commit_guard=off` in `.baton.conf`      | No effect; remove the rules instead.                                                                                                                                                                                                                                            |
 | `SessionStart` reminder                  | None. Skills are advertised by their descriptions.                                                                                                                                                                                                                              |
 

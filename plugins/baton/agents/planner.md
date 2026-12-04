@@ -1,6 +1,6 @@
 ---
 name: planner
-description: Produces a plan, spec, or design decision before any code is written. Use for non-trivial changes, trade-off analysis, and breaking work into verifiable tasks. Never edits files.
+description: Produces a plan, spec, or design decision before any code is written, and breaks work into verifiable tasks. Never edits files. Use proactively for a plan, a decision with trade-offs, a change touching more than 3 files or more than one design decision.
 tools: Read, Grep, Glob, WebFetch, WebSearch
 model: opus
 skills:

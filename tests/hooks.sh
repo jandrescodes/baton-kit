@@ -96,5 +96,29 @@ expect "session: mentions verify command" "$out" 'make test'
 rm -f "$CLAUDE_PROJECT_DIR/.baton.conf"
 expect "session: no config, no verify line" "$(bash "$H/session-start.sh" </dev/null | grep -c 'Verification command')" '0'
 
+# delegation mode: wording captured from the hook's real output
+SK="$H/../skills/workflow/SKILL.md"; TP="$H/../templates/CLAUDE.md"
+rule="$(sed -n 's/^Routing rule: //p' <<< "$(bash "$H/session-start.sh" </dev/null)")"
+[ -n "$rule" ] || bad "session: no routing rule line"
+grep -qF -- "$rule" "$SK" || bad "session: routing rule differs from the workflow skill"
+grep -qF -- "${rule%% After a plan*}" "$TP" || bad "session: routing rule differs from the team template"
+expect "session: rule has thresholds" "$rule" 'more than 3 files'
+printf 'delegation=auto\n' > "$CLAUDE_PROJECT_DIR/.baton.conf"
+expect "session: delegation auto" "$(bash "$H/session-start.sh" </dev/null)" 'Delegation mode: auto - delegate by the rule'
+rm -f "$CLAUDE_PROJECT_DIR/.baton.conf"
+expect "session: delegation defaults to auto" "$(bash "$H/session-start.sh" </dev/null)" 'Delegation mode: auto'
+printf 'delegation=ask\n' > "$CLAUDE_PROJECT_DIR/.baton.conf"
+expect "session: delegation ask" "$(bash "$H/session-start.sh" </dev/null)" 'Delegation mode: ask - propose the agent'
+expect "session: ask still carries the rule" "$(bash "$H/session-start.sh" </dev/null)" 'Routing rule:'
+printf 'delegation=off\n' > "$CLAUDE_PROJECT_DIR/.baton.conf"
+expect "session: delegation off" "$(bash "$H/session-start.sh" </dev/null)" 'Delegation mode: off - never delegate unless the user names an agent'
+printf 'delegation=banana\n' > "$CLAUDE_PROJECT_DIR/.baton.conf"
+expect "session: unknown delegation falls back to auto" "$(bash "$H/session-start.sh" </dev/null)" 'Delegation mode: auto'
+printf 'delegation=ask\ndelegation=off\n' > "$CLAUDE_PROJECT_DIR/.baton.conf"
+expect "session: last delegation key wins" "$(bash "$H/session-start.sh" </dev/null)" 'Delegation mode: off'
+printf 'delegation = ask\n' > "$CLAUDE_PROJECT_DIR/.baton.conf"
+expect "session: spaced key is not a key" "$(bash "$H/session-start.sh" </dev/null)" 'Delegation mode: auto'
+rm -f "$CLAUDE_PROJECT_DIR/.baton.conf"
+
 echo "hooks: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
