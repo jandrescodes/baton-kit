@@ -256,6 +256,7 @@ model. To run the _main_ session on a strong model only while planning, use
 | Agents pinned to `opus`/`sonnet`/`haiku` | No model aliases: agents inherit the session model. Pin one with `install.sh --model role=provider/model`.                                                                                                                                                                      |
 | `Stop` hook blocks "done" until verified | No stop hook. Verification is advisory: the `implementer` prompt and the `workflow` skill ask for it, nothing enforces it.                                                                                                                                                      |
 | Commit guard hook                        | `ask` rules for `git commit`/`git push` (patterns in `plugins/baton/opencode/guarded-commands`). Covers `git -C`, chained commands, and a wrapper or path before git (`env git commit`, `/usr/bin/git commit`); `bash -c '…'` only by best-effort patterns, aliases not at all. |
+| Commit guard is a prompt                 | Only `deny` is enforced everywhere. A non-interactive client may resolve an `ask` as allowed, so the guard protects interactive sessions, not unattended runs.                                                                                                                  |
 | `delegation` in `.baton.conf`            | No runtime effect: opencode has no `SessionStart` and does not read `.baton.conf`. Use `install.sh --delegation auto\|ask\|off` at install; it sets the rule in the installed skill, template and agent descriptions. Re-run to change it.                                      |
 | `commit_guard=off` in `.baton.conf`      | No effect; remove the rules instead.                                                                                                                                                                                                                                            |
 | `SessionStart` reminder                  | None. Skills are advertised by their descriptions.                                                                                                                                                                                                                              |
@@ -280,7 +281,8 @@ bash tests/hooks.sh
 bash tests/opencode.sh
 ```
 
-Release notes live in [`CHANGELOG.md`](CHANGELOG.md).
+Release notes live in [`CHANGELOG.md`](CHANGELOG.md). To check by hand that baton
+behaves as promised on a real client, use the [acceptance matrix](docs/acceptance.md).
 
 ---
 

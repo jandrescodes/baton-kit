@@ -11,6 +11,10 @@ Semantic versioning. The canonical version lives in
 
 - `tests/validate.sh` fails when a skill folder holds an area `.md` file that
   its `SKILL.md` never references (the opposite of the missing-reference check).
+- `docs/acceptance.md`: a manual acceptance matrix per client (Claude Code and
+  opencode) covering agent loading, delegation, model, project instructions,
+  verification, commit confirmation and delegation modes, with the last observed
+  result of each row or `U` when never observed.
 - `install.sh --uninstall` for opencode: removes only the files the manifest
   lists (all entries validated first), then the folders left empty and the
   manifest. Honors `--scope`, `--dest` and `--dry-run`; a missing manifest is a
@@ -35,6 +39,9 @@ Semantic versioning. The canonical version lives in
 ### Changed
 
 - Agent descriptions reworded to state when to use each agent proactively.
+- Docs: the opencode commit guard is a prompt, not a guarantee. A
+  non-interactive client may resolve an `ask` as allowed; only `deny` is
+  enforced everywhere. Added a check that the permission config is live.
 
 ## [0.4.0] - 2026-12-03
 

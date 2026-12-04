@@ -58,12 +58,20 @@ An agent in the V2 format, with `ask` rules for `git commit *`,
 | Case                                                  | Result                                           |
 | ----------------------------------------------------- | ------------------------------------------------ |
 | Agent files load, no deprecation warning              | pass                                             |
-| `git commit ...`                                      | asked (rejected: non-interactive)                |
+| `git commit ...`                                      | asked (rejected: non-interactive, in this run)   |
 | `git -C . commit ...`                                 | asked                                            |
 | `git status && git commit ...`                        | split by the shell scanner; the commit was asked |
 | `bash -c 'git commit ...'`                            | **not guarded: the commit ran**                  |
 | Agent with `shell` and `edit` denied created no files | pass (the model stalled, so partial)             |
 | Markdown `model` vs `agents.<id>.model` in config     | markdown wins                                    |
+
+An `ask` has no fixed outcome without someone to answer it. In a later automated
+session with the same `opencode.json`, `git commit --dry-run` ran with no prompt
+and no rejection; the client resolved the `ask` as allowed. Only `deny` is
+enforced in every client. So the commit guard here is a prompt for an
+interactive session, not a guarantee. To check that a session's permission config
+is live, add a temporary `deny` rule for a harmless command (`echo ...`): if it
+is blocked, the rules apply; if not, nothing else you test proves anything.
 
 ## End-to-end results (generated files, opencode 2.4.2, scratch repo)
 
@@ -96,8 +104,9 @@ Consequences of the first spike:
   README that the guard is advisory against indirection.
 - `commit_guard=off` in `.baton.conf` has no effect in opencode.
 - U: whether the user is actually prompted when the command comes from a
-  background subagent. `opencode run` cannot ask, so this needs a manual check
-  in the TUI.
+  background subagent. `opencode run` cannot ask, and non-interactive clients
+  differ in how they resolve an `ask` (rejected in one run, allowed in another),
+  so this needs a manual check in the TUI.
 
 ## Delegation mode
 

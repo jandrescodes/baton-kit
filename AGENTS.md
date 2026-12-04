@@ -103,7 +103,7 @@ assets/icon.png
 .claude-plugin/marketplace.json
 plugins/baton/{.claude-plugin,agents,skills/<name>/{SKILL.md,*.md},commands,hooks,templates,opencode}
 install.sh
-docs/opencode-support.md
+docs/{opencode-support,acceptance}.md
 tests/{validate,hooks,opencode}.sh
 .github/{workflows/validate.yml,dependabot.yml}
 ```
