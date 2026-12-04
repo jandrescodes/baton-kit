@@ -31,6 +31,11 @@ for s in "$P"/skills/*/; do
   for ref in $(grep -o '\${CLAUDE_SKILL_DIR}/[A-Za-z0-9._-]*' "$s/SKILL.md" | sed 's|.*/||' | sort -u); do
     [ -f "$s/$ref" ] || bad "skill $(basename "$s"): SKILL.md points to missing file $ref"
   done
+  for af in "$s"*.md; do
+    an="$(basename "$af")"
+    [ "$an" = SKILL.md ] && continue
+    grep -qF "\${CLAUDE_SKILL_DIR}/$an" "$s/SKILL.md" || bad "skill $(basename "$s"): area file $an is not referenced from SKILL.md"
+  done
 done
 
 # Area files cite each other as `file.md` (same skill) or `skill`'s `file.md`.

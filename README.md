@@ -31,14 +31,14 @@ suggestions the agent may skip under pressure.
 `baton-kit` splits the work by what each model is good at, and moves the
 rules that must always hold out of prose and into hooks.
 
-| Problem                                                 | What the plugin does                                                                                             |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| A strong model spends tokens on `grep` and file reading | `reader` runs on a fast model and returns `path:line` evidence only                                              |
-| Implementation starts before anyone agreed on the plan  | `planner` returns one recommendation and verifiable tasks; the method waits for your approval                    |
-| "Done" without anything having run                      | The `Stop` hook asks for your verify command when files changed and it hasn't run                                |
-| A commit or push you didn't mean to allow               | `git commit` / `git push` ask for explicit confirmation                                                          |
-| Refactors built on unverified `grep` counts             | `refactor-audit` verifies candidates first and records what was rejected                                         |
-| Patterns applied by name instead of by need             | `design-guide` maps a code smell to the smallest fix and says when _not_ to apply it; `planner` has it preloaded |
+| Problem                                                 | What the plugin does                                                                                                            |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| A strong model spends tokens on `grep` and file reading | `reader` runs on a fast model and returns `path:line` evidence only                                                             |
+| Implementation starts before anyone agreed on the plan  | `planner` returns one recommendation and verifiable tasks; the method waits for your approval                                   |
+| "Done" without anything having run                      | The `Stop` hook asks for your verify command when files changed and it hasn't run                                               |
+| A commit or push you didn't mean to allow               | `git commit` / `git push` ask for explicit confirmation                                                                         |
+| Refactors built on unverified `grep` counts             | `refactor-audit` verifies candidates first and records what was rejected                                                        |
+| Patterns applied by name instead of by need             | `design-guide` maps a code smell to the smallest fix and says when _not_ to apply it; `planner` has it preloaded                |
 | Weak tests, guess-and-patch debugging, risky releases   | `engineering-practices` gives a situation → practice → when-not table for testing, debugging, commits, delivery and performance |
 
 ## Install

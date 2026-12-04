@@ -9,6 +9,8 @@ Semantic versioning. The canonical version lives in
 
 ### Added
 
+- `tests/validate.sh` fails when a skill folder holds an area `.md` file that
+  its `SKILL.md` never references (the opposite of the missing-reference check).
 - `install.sh --uninstall` for opencode: removes only the files the manifest
   lists (all entries validated first), then the folders left empty and the
   manifest. Honors `--scope`, `--dest` and `--dry-run`; a missing manifest is a
