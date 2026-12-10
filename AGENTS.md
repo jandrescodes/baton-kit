@@ -102,7 +102,7 @@ the docs that describe it and every place the version appears (grep the old one)
 ## Layout
 
 ```
-assets/icon.png
+assets/icon.{png,svg}
 .claude-plugin/marketplace.json
 plugins/baton/{.claude-plugin,agents,skills/<name>/{SKILL.md,*.md},commands,hooks,templates,opencode}
 install.sh
