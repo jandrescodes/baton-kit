@@ -16,6 +16,7 @@ project code, guards of a different kind lumped together, an "N+1" that is dead 
   a constant that plays the role of the pattern you were about to add).
 - Confirm it is reachable: dead code is deleted, not refactored.
 - Write the corrected figure next to the original so the correction is visible.
+- A report from a subagent (counts, "not a problem" verdicts) is a lead too: recount it the same way before acting.
 
 ## 2. Measure what you can
 
