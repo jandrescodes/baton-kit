@@ -7,6 +7,36 @@ Semantic versioning. The canonical version lives in
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-10
+
+### Added
+
+- `engineering-practices/delivery.md`: static checks as the first CI stage,
+  proving a new check can fail, when to split CI jobs, declaring the minimum
+  runtime to the dependency resolver, the newest major as a possible different
+  package, and the second use of a scheduled run.
+- `refactor-audit`: a subagent's counts and verdicts get the same recount as a
+  `grep`.
+- `docs/opencode-support.md` and `README.md`: pinning a model from any provider,
+  not only Zen free models; the model ID is written as `opencode models` prints
+  it (it can hold a second slash, and the short form fails with "Model
+  unavailable"); the retaining-models warning covers only Zen free models; a
+  global pin also applies in projects.
+- `docs/acceptance.md`: results of the Claude Code and opencode runs on
+  2026-12-10, with the setup of each (rows still unobserved stay marked).
+
+### Fixed
+
+- The `Stop` hook JSON-escapes `verify_command`: a command with double quotes
+  or backslashes produced invalid JSON, so the verification was silently not
+  enforced, and the "already ran" check never matched the escaped transcript.
+
+### Changed
+
+- New app icon (`assets/icon.png`, with its source `assets/icon.svg`).
+- Aligned the tables in `delivery.md`, `design-guide/backend.md` and
+  `design-guide/frontend.md`.
+
 ## [0.5.0] - 2026-12-04
 
 ### Added
@@ -192,7 +222,8 @@ plugin (`baton`) in its own marketplace (`baton-kit`).
 - The `workflow` skill is not guaranteed to activate on its own for small tasks;
   name the agents or invoke the skill to force the method.
 
-[Unreleased]: https://github.com/jandrescodes/baton-kit/compare/0.5.0...HEAD
+[Unreleased]: https://github.com/jandrescodes/baton-kit/compare/0.5.1...HEAD
+[0.5.1]: https://github.com/jandrescodes/baton-kit/compare/0.5.0...0.5.1
 [0.5.0]: https://github.com/jandrescodes/baton-kit/compare/0.4.0...0.5.0
 [0.4.0]: https://github.com/jandrescodes/baton-kit/compare/0.3.0...0.4.0
 [0.3.0]: https://github.com/jandrescodes/baton-kit/compare/0.2.0...0.3.0
