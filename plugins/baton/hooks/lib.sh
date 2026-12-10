@@ -14,3 +14,9 @@ wf_conf() {
 
 # wf_field NAME <<< json -> value of a top-level string field (no nesting).
 wf_field() { sed -n "s/.*\"$1\" *: *\"\([^\"]*\)\".*/\1/p" | head -1; }
+
+# json_esc VALUE -> VALUE as the inside of a JSON string (and as it appears in a
+# transcript line): escapes backslash, quote and tab, drops other control bytes.
+json_esc() {
+  printf '%s' "$1" | tr -d '\000-\010\013-\037' | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e "s/$(printf '\t')/\\\\t/g"
+}

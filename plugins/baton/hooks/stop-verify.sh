@@ -45,7 +45,9 @@ conf_edit='"(file_path|notebook_path)" *: *"([^"]*/)?\.baton\.conf"'
 last_edit="$(latest_ts '(Edit|Write|MultiEdit|NotebookEdit)' '' "$conf_edit")"
 [ -n "$last_edit" ] || exit 0
 
-last_verify="$(latest_ts 'Bash' "$cmd")"
+# The transcript and the reason are JSON, so compare and print the escaped form.
+cmd_json="$(json_esc "$cmd")"
+last_verify="$(latest_ts 'Bash' "$cmd_json")"
 [ -n "$last_verify" ] && [[ "$last_verify" > "$last_edit" ]] && exit 0
 
 # Block at most once per last edit, so a deliberate skip is not nagged forever.
@@ -54,5 +56,5 @@ state="${TMPDIR:-/tmp}/baton-kit-stop-${session:-unknown}"
 printf '%s' "$last_edit" > "$state"
 
 # shellcheck disable=SC2016 # backticks are literal text in the JSON reason
-printf '{"decision":"block","reason":"baton: files were edited but `%s` has not run since. Run it and report the result, or say why it cannot run."}\n' "$cmd"
+printf '{"decision":"block","reason":"baton: files were edited but `%s` has not run since. Run it and report the result, or say why it cannot run."}\n' "$cmd_json"
 exit 0

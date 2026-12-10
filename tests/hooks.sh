@@ -88,6 +88,17 @@ reset; tool Edit 2026-01-01T10:00:00.000Z >> "$TR"
 rm -f "$CLAUDE_PROJECT_DIR/.baton.conf"
 expect "stop: no verify_command does nothing" "$(run)" ''
 
+# A verify_command with quotes or backslashes: the transcript stores it JSON-escaped
+# and the block reason must stay valid JSON (an unescaped quote made the hook's
+# output unparseable, so the verification was silently not enforced).
+printf 'verify_command=php -r "echo 1;" C:\\x\n' > "$CLAUDE_PROJECT_DIR/.baton.conf"
+reset; tool Edit 2026-01-01T10:00:00.000Z >> "$TR"
+# shellcheck disable=SC2016 # backticks and backslashes are literal text in the expected JSON
+expect "stop: quoted command is escaped in the reason" "$(run)" '`php -r \"echo 1;\" C:\\x`'
+reset; tool Edit 2026-01-01T10:00:00.000Z >> "$TR"; tool Bash 2026-01-01T10:01:00.000Z 'php -r \"echo 1;\" C:\\x' >> "$TR"
+expect "stop: quoted command run after the edit is silent" "$(run)" ''
+rm -f "$CLAUDE_PROJECT_DIR/.baton.conf"
+
 # ---- session-start ----------------------------------------------------------
 printf 'verify_command=make test\n' > "$CLAUDE_PROJECT_DIR/.baton.conf"
 out="$(bash "$H/session-start.sh" </dev/null)"
