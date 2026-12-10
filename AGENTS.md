@@ -49,6 +49,9 @@ what does not, and the open questions: [`docs/opencode-support.md`](./docs/openc
 - `--model role=provider/model` pins an agent; roles come from `$SRC/agents`,
   the value is validated before any write, and `opencode/retaining-models` (a
   dated snapshot) only warns. Never add a catalog lookup (principle 7).
+  The model ID is the one `opencode models` prints, which can hold a second
+  slash (`provider/org/model`); a pin in a global install also applies in every
+  project.
 - Generated agent YAML quotes every scalar (`action: "*"`): an unquoted `*` is
   an alias and opencode drops the agent silently. Run `opencode debug agents`
   on the installed files after changing the generator; the tests alone cannot

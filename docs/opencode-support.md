@@ -181,6 +181,25 @@ Free Zen models rotate, so shipped files never name one. Agents carry no
 resolution from the Zen catalog is **out of scope**: parsing its nested JSON
 would need `jq` or `python`, against principle 7.
 
+### Pinning a model from any provider
+
+`--model role=provider/model` takes any model opencode can run, not only Zen
+free ones: a provider configured in opencode (for example a hosted API with the
+user's own key) works the same way. The value is `provider/` followed by the
+model ID exactly as `opencode models` prints it, and that ID can contain its own
+slash, so the pin can read `provider/org/model` (an `nvidia` model is listed as
+`nvidia/nvidia/nemotron-...`; the shorter `nvidia/nemotron-...` gives "Model
+unavailable"). Check the spelling with `opencode models | grep <name>` before
+installing.
+
+- `opencode/retaining-models` only knows Zen free models. A model from another
+  provider is not warned about: read that provider's data policy before pinning
+  it on private code.
+- A pin in a global install (`--scope global`) also applies in every project.
+  A project agent file without `model` does not clear it, because opencode
+  merges the files by agent name (observed). To go back to inheriting, reinstall
+  the global files without `--model`.
+
 ### Which free models are safe for private code
 
 From the Zen privacy page (V, 2026-11-28). The IDs of the models that keep data

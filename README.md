@@ -84,6 +84,12 @@ with no fallback to the session model. The installer warns when the model is in
 `plugins/baton/opencode/retaining-models`, a dated snapshot (2026-11-28) of
 free models that keep data: a model that is not listed is not known to be safe.
 
+Any model opencode can run works, from any provider you have configured, not
+only the free Zen ones. Use the ID as `opencode models` prints it (it may
+contain a second slash, e.g. `provider/org/model`); a wrong spelling gives
+"Model unavailable". The warning list covers only free Zen models, so check
+other providers' data policy yourself. Details: [opencode support](./docs/opencode-support.md#pinning-a-model-from-any-provider).
+
 ## How a session looks
 
 Illustrative; exact output varies.
