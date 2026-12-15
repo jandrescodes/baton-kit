@@ -14,7 +14,7 @@ A working method for [Claude Code](https://claude.com/claude-code), and
 experimentally [opencode](https://opencode.ai), packaged as a plugin.
 
 [![validate](https://github.com/jandrescodes/baton-kit/actions/workflows/validate.yml/badge.svg)](https://github.com/jandrescodes/baton-kit/actions/workflows/validate.yml)
-&nbsp;[![plugin](https://img.shields.io/badge/plugin-0.5.1-2f81f7)](./CHANGELOG.md)
+&nbsp;[![plugin](https://img.shields.io/badge/plugin-0.5.2-2f81f7)](./CHANGELOG.md)
 &nbsp;![license](https://img.shields.io/badge/license-MIT-blue)
 
 [Install](#install) · [How it works](#how-it-works) · [What's included](#whats-included) · [Configuration](#configuration) · [opencode](#opencode) · [Limits](#limits) · [Contributing](#contributing)

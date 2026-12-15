@@ -7,6 +7,28 @@ Semantic versioning. The canonical version lives in
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-15
+
+### Added
+
+- `docs/opencode-support.md` and `README.md`: in opencode the delegation rule is
+  not reliably followed (no proposal under `ask`, no subagent under `auto`);
+  naming the agent is the dependable way.
+- `docs/acceptance.md`: opencode rows 2b, 3a and 6d observed; row 7 records the
+  delegation behavior that was not met.
+- `assets/logo-kit`: symbol and horizontal lockup for dark and light surfaces,
+  the 1280×640 social preview and the usage guide.
+- `assets/demo.gif` and `assets/demo.tape`: README recording of the commit guard
+  and the `Stop` hook, made by running the real hook scripts with VHS.
+
+### Changed
+
+- `assets/icon.{svg,png}`: new mark, a lowercase b whose stem is the baton and
+  whose ring is split in the three role colours.
+- `README.md`: restructured around install, how it works, what is included and
+  configuration; the header uses the logo lockup, opencode install details are
+  condensed and point to `docs/opencode-support.md`.
+
 ## [0.5.1] - 2026-12-10
 
 ### Added
@@ -222,7 +244,8 @@ plugin (`baton`) in its own marketplace (`baton-kit`).
 - The `workflow` skill is not guaranteed to activate on its own for small tasks;
   name the agents or invoke the skill to force the method.
 
-[Unreleased]: https://github.com/jandrescodes/baton-kit/compare/0.5.1...HEAD
+[Unreleased]: https://github.com/jandrescodes/baton-kit/compare/0.5.2...HEAD
+[0.5.2]: https://github.com/jandrescodes/baton-kit/compare/0.5.1...0.5.2
 [0.5.1]: https://github.com/jandrescodes/baton-kit/compare/0.5.0...0.5.1
 [0.5.0]: https://github.com/jandrescodes/baton-kit/compare/0.4.0...0.5.0
 [0.4.0]: https://github.com/jandrescodes/baton-kit/compare/0.3.0...0.4.0
