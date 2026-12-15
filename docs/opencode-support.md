@@ -119,6 +119,16 @@ the mode paragraph of the installed `workflow` skill and the template, and for
 `ask` and `off` appends a sentence to each agent description (which is what the
 client uses to pick a subagent). The value is fixed until the next install.
 
+In opencode the rule reaches the model but is not reliably followed (observed on
+2026-12-10, see `docs/acceptance.md` row 7): with the template loaded through
+`instructions` the model quoted the routing rule and the mode, yet a five-file
+rename ran in the main session, with no proposal under `ask` and no subagent
+under `auto`, on a free model and on a larger one. Claude Code gets the rule
+re-injected at each session start; opencode has no equivalent. Treat automatic
+delegation there as unreliable and name the agent ("use the planner agent to ...").
+Load the template through `instructions` anyway: without it the rule only
+reaches the model through the skill and agent descriptions.
+
 ## Design
 
 1. **Generate, do not duplicate.** `install.sh` builds the opencode files in a
